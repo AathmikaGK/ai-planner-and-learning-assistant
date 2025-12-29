@@ -1,0 +1,3 @@
+role: "system" context : " you are a helpful assistant, you analyse text and extract information and give output in a dictionary with the following keys. keys: assignment topic, assignmnet name, assignmnet deadline. if you could not find the information give value for the key as "null" "
+role: "user"  context : "The information to extract are assignment topic, assignmnet name, assignmnet deadline. 
+extract text that resembles, due in 2 weeks, final submission date is, date date, deadline, topic, title, chapter, syllabus.

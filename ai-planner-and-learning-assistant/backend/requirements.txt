@@ -1,0 +1,14 @@
+fastapi 
+uvicorn 
+python-multipart 
+PyPDF2 
+python-dotenv 
+openai
+supabase
+langchain 
+langchain-community 
+langchain-openai
+litellm 
+pypdf2 
+python-magic-bin  
+pgvector
