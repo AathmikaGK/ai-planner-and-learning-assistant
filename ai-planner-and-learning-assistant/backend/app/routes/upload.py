@@ -1,0 +1,124 @@
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
+from app.services.database import supabase
+from app.services.storage import storage_service
+from app.services.rag_service import rag_service
+from app.utils.text_extraction import extract_text
+from app.models.schemas import MaterialUploadResponse
+import uuid
+
+router = APIRouter(prefix="/upload", tags=["Upload"])
+
+@router.post("/material", response_model=MaterialUploadResponse)
+async def upload_material(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    user_email: str = Form(...),
+    subject_id: str = Form(...),
+    topic_id: str = Form(None)
+):
+    """
+    Upload study material (PDF, TXT, etc.)
+    - Uploads file to Supabase storage
+    - Extracts text content
+    - Processes with RAG in background
+    """
+    
+    # Validate file type
+    allowed_types = ["application/pdf", "text/plain"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File type {file.content_type} not supported"
+        )
+    
+    try:
+        # 1. Check if user_subject exists
+        user_subject = supabase.table("user_subjects").select("*").eq(
+            "user_email", user_email
+        ).eq("subject_id", subject_id).execute()
+        
+        if not user_subject.data:
+            raise HTTPException(status_code=404, detail="User subject not found")
+        
+        user_subject_id = user_subject.data[0]["user_subject_id"]
+        
+        # 2. Upload file to storage
+        storage_result = await storage_service.upload_file(file, user_email, subject_id)
+        
+        # 3. Extract text
+        extracted_text = await extract_text(file)
+        
+        # 4. Create material record
+        material_data = {
+            "user_subject_id": user_subject_id,
+            "topic_id": topic_id,
+            "storage_url": storage_result["public_url"],
+            "file_name": file.filename,
+            "file_type": file.content_type,
+            "file_size": storage_result["file_size"],
+            "processing_status": "processing",
+            "extracted_text": extracted_text[:5000],  # Store preview
+            "metadata": {
+                "storage_path": storage_result["storage_path"],
+                "original_filename": file.filename
+            }
+        }
+        
+        material = supabase.table("materials").insert(material_data).execute()
+        material_id = material.data[0]["material_id"]
+        
+        # 5. Process with RAG in background
+        background_tasks.add_task(
+            process_material_background,
+            material_id,
+            extracted_text,
+            {
+                "user_subject_id": user_subject_id,
+                "file_name": file.filename,
+                "file_type": file.content_type
+            }
+        )
+        
+        return MaterialUploadResponse(
+            material_id=material_id,
+            file_name=file.filename,
+            storage_url=storage_result["public_url"],
+            processing_status="processing",
+            message="File uploaded successfully. Processing in background."
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+async def process_material_background(material_id: str, text: str, metadata: dict):
+    """Background task to process material with RAG"""
+    try:
+        await rag_service.process_and_store_material(material_id, text, metadata)
+        
+        # Update processing status
+        supabase.table("materials").update({
+            "processing_status": "processed"
+        }).eq("material_id", material_id).execute()
+        
+    except Exception as e:
+        # Update to failed status
+        supabase.table("materials").update({
+            "processing_status": "failed",
+            "metadata": {"error": str(e)}
+        }).eq("material_id", material_id).execute()
+
+
+@router.get("/materials/{user_subject_id}")
+async def get_materials(user_subject_id: str):
+    """Get all materials for a subject"""
+    try:
+        materials = supabase.table("materials").select("*").eq(
+            "user_subject_id", user_subject_id
+        ).order("upload_date", desc=True).execute()
+        
+        return {"materials": materials.data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

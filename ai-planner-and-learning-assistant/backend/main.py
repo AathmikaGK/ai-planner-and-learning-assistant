@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.database import supabase
 from dotenv import load_dotenv
+from app.routes.upload import router as upload
 
 load_dotenv
 app = FastAPI()
@@ -12,6 +13,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"]
 )
+
+app.include_router(upload)
 
 @app.get("/")
 def read_root():
@@ -26,7 +29,7 @@ async def check_db():
     # Query the "users" table just like your frontend did
     response = supabase.table("users").select("*").execute()
     return {"data": response.data}
-
+"""
 @app.get("/user-profile")
 def upload():
     return {"user": "returns {username} {user_email} {subjects} {streaks} {exam_readiness_score} {total_study_hours_per_day} {total_study_hours_per_week} {avalibility}"}
@@ -64,3 +67,4 @@ def upload_history():
 def practice_question_performance_history():
     return {"status": "To calculate exam readiness score"}
 
+"""
