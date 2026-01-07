@@ -12,4 +12,4 @@ litellm
 pypdf2 
 python-magic-bin  
 pgvector
-
+langchain-google-genai

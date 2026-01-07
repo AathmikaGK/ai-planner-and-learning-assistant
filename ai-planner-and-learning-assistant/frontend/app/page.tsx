@@ -1,65 +1,117 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import { subjectsApi, Subject } from './lib/api';
+import SubjectList from './components/SubjectList';
+import MaterialUpload from './components/MaterialUpload';
+import ChatBox from './components/ChatBox';
+
+export default function Dashboard() {
+  const [userEmail] = useState('user@example.com'); // TODO: Add auth later
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadSubjects();
+  }, []);
+
+  const loadSubjects = async () => {
+    try {
+      const data = await subjectsApi.getAll(userEmail);
+      setSubjects(data);
+      if (data.length > 0 && !selectedSubject) {
+        setSelectedSubject(data[0]);
+      }
+    } catch (error) {
+      console.error('Failed to load subjects:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddSubject = async () => {
+    const subjectName = prompt('Enter subject name:');
+    const subjectCode = prompt('Enter subject code (optional):');
+    
+    if (subjectName) {
+      try {
+        await subjectsApi.create(userEmail, subjectName, subjectCode || undefined);
+        await loadSubjects();
+      } catch (error) {
+        alert('Failed to create subject');
+      }
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg text-gray-600">Loading...</div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 px-6 py-4">
+        <h1 className="text-2xl font-bold text-gray-900">AI Learning Assistant</h1>
+      </header>
+
+      <div className="flex h-[calc(100vh-73px)]">
+        {/* Sidebar */}
+        <aside className="w-80 bg-white border-r border-gray-200 p-4 overflow-y-auto">
+          <button
+            onClick={handleAddSubject}
+            className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 mb-4 font-medium"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+            + Add Subject
+          </button>
+
+          <SubjectList
+            subjects={subjects}
+            selectedSubject={selectedSubject}
+            onSelectSubject={setSelectedSubject}
+          />
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 flex flex-col">
+          {selectedSubject ? (
+            <>
+              {/* Upload Section */}
+              <div className="p-6 border-b border-gray-200 bg-white">
+                <h2 className="text-xl font-semibold mb-4">
+                  {selectedSubject.subjects.subject_name}
+                  {selectedSubject.subjects.subject_code && (
+                    <span className="text-gray-500 text-base ml-2">
+                      ({selectedSubject.subjects.subject_code})
+                    </span>
+                  )}
+                </h2>
+                <MaterialUpload
+                  userEmail={userEmail}
+                  subjectId={selectedSubject.subject_id}
+                  userSubjectId={selectedSubject.user_subject_id}
+                />
+              </div>
+
+              {/* Chat Section */}
+              <div className="flex-1 overflow-hidden">
+                <ChatBox userSubjectId={selectedSubject.user_subject_id} />
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-center h-full text-gray-500">
+              <div className="text-center">
+                <p className="text-xl font-medium mb-2">No subject selected</p>
+                <p className="text-sm">Create a new subject to get started</p>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

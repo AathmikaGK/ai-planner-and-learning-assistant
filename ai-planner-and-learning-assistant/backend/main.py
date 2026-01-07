@@ -9,12 +9,15 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # Next.js dev server
+    allow_origins=["http://localhost:3000", # Next.js dev server
+        "https://your-vercel-app.vercel.app" ] # Production, 
     allow_credentials=True,
     allow_methods=["*"]
 )
-
-app.include_router(upload)
+# Include routers
+app.include_router(upload.router, prefix="/api")
+app.include_router(subjects.router, prefix="/api")
+app.include_router(chat.router, prefix="/api")
 
 @app.get("/")
 def read_root():

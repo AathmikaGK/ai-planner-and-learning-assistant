@@ -1,4 +1,4 @@
-from langchain_openai import OpenAIEmbeddings, ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores.supabase import SupabaseVectorStore
 from supabase import Client
@@ -8,18 +8,24 @@ import os
 class RAGService:
     def __init__(self):
         self.supabase: Client = supabase
-        self.embeddings = OpenAIEmbeddings(
-            openai_api_key=os.getenv("OPENAI_API_KEY")
+        self.embeddings = GoogleGenerativeAIEmbeddings(
+            model="models/embedding-001", # 768  dimensions
+            google_api_key=os.getenv("GOOGLE_API_KEY")
         )
-        self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1000,
-            chunk_overlap=200,
-            length_function=len,
+        self.llm = ChatGoogleGenerativeAI(
+            model="gemini-1.5-flash", # faster and cheaper for this use case
+            temperature=0.7,
+            google_api_key=os.getenv("GOOGLE_API_KEY")
         )
     
     async def process_and_store_material(self, material_id: str, text: str, metadata: dict):
         """Split text into chunks and store embeddings"""
         try:
+            self.text_splitter = RecursiveCharacterTextSplitter(
+            chunk_size=1000,
+            chunk_overlap=200,
+            length_function=len,
+            )   
             # Split text into chunks
             chunks = self.text_splitter.split_text(text)
             
@@ -69,10 +75,46 @@ class RAGService:
                     'user_subject_filter': user_subject_id
                 }
             ).execute()
+            if not response.data:
+                return "I couldn't find relevant information in your materials to answer this question."
             
             return response.data
-        
+
+        async def query(self, user_subject_id: str, question: str) -> str:
+        """Queries Gemini flash model with question and context from materials uploaded"""
+        try:
+            # 1. Get the user's materials for this subject
+            materials = supabase.table("materials").select("material_id").eq(
+                "user_subject_id", user_subject_id
+            ).eq("processing_status", "processed").execute()
+            
+            if not materials.data:
+                return "No materials found for this subject. Please upload some documents first."
+            
+            material_ids = [m["material_id"] for m in materials.data]
+            
+            # 2. Create question embedding
+            question_embedding = self.embeddings.embed_query(question)
+            
+            # 3. Search for similar chunks using pgvector
+            # This uses Supabase's vector similarity search
+            chunk= similarity_search(question, user_subject_id, 5)
+
+            # 4. Build context from retrieved chunks
+            context = "\n\n".join([chunk["chunk_text"] for chunk in result.data])
+            
+            # 5. Create prompt for LLM
+            prompt = f"""Based on the following context from the user's study materials, answer their question.
+                        Context: {context}
+                        Question: {question}
+                        Answer: Provide a clear, concise answer based only on the context above. If the context doesn't contain enough information, say so."""
+
+            # 6. Get answer from LLM
+            response = self.llm.predict(prompt)
+            
+            return response
+            
         except Exception as e:
-            raise Exception(f"Similarity search failed: {str(e)}")
+            raise Exception(f"Query failed: {str(e)}")
 
 rag_service = RAGService()

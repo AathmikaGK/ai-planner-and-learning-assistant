@@ -21,7 +21,13 @@ class MaterialMetadata(BaseModel):
     extracted_text: Optional[str] = None
 
 class UserSubjectCreate(BaseModel):
+    user_email: str
     subject_name: str
+    subject_code: str = None
     difficulty_rating: Optional[int] = 3
     priority: Optional[int] = 3
     colour: Optional[str] = "#3B82F6"
+
+class ChatQuery(BaseModel):
+    user_subject_id: str
+    question: str
