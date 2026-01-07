@@ -7,7 +7,6 @@ openai
 supabase
 langchain 
 langchain-community 
-langchain-openai
 litellm 
 pypdf2 
 python-magic-bin  

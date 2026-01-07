@@ -1,6 +1,11 @@
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores.supabase import SupabaseVectorStore
+from langchain_core.documents import Document
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
+from langchain.tools import tool
 from supabase import Client
 from app.services.database import supabase
 import os
@@ -17,19 +22,25 @@ class RAGService:
             temperature=0.7,
             google_api_key=os.getenv("GOOGLE_API_KEY")
         )
+        self.vector_store = SupabaseVectorStore(
+            client=self.supabase,
+            embedding=self.embeddings,
+            table_name="material_embeddings",
+            query_name="match_materials"
+        )
+        self.text_splitter = RecursiveCharacterTextSplitter(
+            chunk_size=1000,
+            chunk_overlap=200,
+            length_function=len,
+        )
     
     async def process_and_store_material(self, material_id: str, text: str, metadata: dict):
         """Split text into chunks and store embeddings"""
         try:
-            self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1000,
-            chunk_overlap=200,
-            length_function=len,
-            )   
             # Split text into chunks
             chunks = self.text_splitter.split_text(text)
             
-            # Create documents with metadata
+            # Create langchain documents
             documents = []
             for i, chunk in enumerate(chunks):
                 doc_metadata = {
@@ -37,28 +48,43 @@ class RAGService:
                     "material_id": str(material_id),
                     "chunk_index": i
                 }
-                documents.append({
-                    "content": chunk,
-                    "metadata": doc_metadata
-                })
-            
-            # Generate embeddings and store
-            for doc in documents:
-                embedding = self.embeddings.embed_query(doc["content"])
-                
-                # Insert into material_embeddings table
-                self.supabase.table("material_embeddings").insert({
-                    "material_id": material_id,
-                    "content": doc["content"],
-                    "embedding": embedding,
-                    "metadata": doc["metadata"]
-                }).execute()
+                documents.append(Document(
+                    page_content=chunk,
+                    metadata=doc_metadata
+                ))
+            self.vector_store.add_documents(documents)
             
             return {"status": "success", "chunks_processed": len(chunks)}
-        
+
         except Exception as e:
             raise Exception(f"RAG processing failed: {str(e)}")
+            
+    def retrieval_tool(self, user_subject_id: str):
+        """Create a retrieval tool for this subject"""
+        
+        @tool(response_format="content_and_artifact")
+        def retrieve_study_materials(query: str):
+            """Retrieve relevant study materials to answer questions."""
+            # Use LangChain's similarity_search with metadata filter
+            retrieved_docs = self.vector_store.similarity_search(
+                query,
+                k=5,
+                filter={"user_subject_id": user_subject_id}
+            )
+            
+            # Format for display
+            serialized = "\n\n".join(
+                f"Source: {doc.metadata.get('title', 'Unknown')}\n"
+                f"Content: {doc.page_content}"
+                for doc in retrieved_docs
+            )
+            
+            # Return both formatted text AND raw documents
+            return serialized, retrieved_docs
+        
+        return retrieve_study_materials
     
+    # ot used
     async def similarity_search(self, query: str, user_subject_id: str, top_k: int = 5):
         """Search for similar content"""
         try:

@@ -7,7 +7,7 @@ import MaterialUpload from './components/MaterialUpload';
 import ChatBox from './components/ChatBox';
 
 export default function Dashboard() {
-  const [userEmail] = useState('user@example.com'); // TODO: Add auth later
+  const [userEmail] = useState('user@example.com'); //  Add auth later
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [loading, setLoading] = useState(true);
