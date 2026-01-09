@@ -1,7 +1,7 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
 from app.services.database import supabase
 from app.services.storage import storage_service
-from app.services.rag_service import rag_service
+from app.tools.chat_RAG_tool import rag_service
 from app.utils.text_extraction import extract_text
 from app.models.schemas import MaterialUploadResponse
 import uuid

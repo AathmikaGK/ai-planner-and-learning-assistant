@@ -84,7 +84,7 @@ class RAGService:
         
         return retrieve_study_materials
     
-    # ot used
+    # not used
     async def similarity_search(self, query: str, user_subject_id: str, top_k: int = 5):
         """Search for similar content"""
         try:
@@ -105,8 +105,10 @@ class RAGService:
                 return "I couldn't find relevant information in your materials to answer this question."
             
             return response.data
-
-        async def query(self, user_subject_id: str, question: str) -> str:
+        except Exception as e:
+            raise Exception(f"RAG processing failed: {str(e)}")
+        
+    async def query(self, user_subject_id: str, question: str) -> str:
         """Queries Gemini flash model with question and context from materials uploaded"""
         try:
             # 1. Get the user's materials for this subject
@@ -124,10 +126,12 @@ class RAGService:
             
             # 3. Search for similar chunks using pgvector
             # This uses Supabase's vector similarity search
-            chunk= similarity_search(question, user_subject_id, 5)
+            chunk = self.similarity_search(question, user_subject_id, 5)
 
             # 4. Build context from retrieved chunks
-            context = "\n\n".join([chunk["chunk_text"] for chunk in result.data])
+            context = "\n\n".join([chunk["chunk_text"] for chunk in chunk])
+            if not context:
+                return "I couldn't find relevant information in your materials to answer this question."
             
             # 5. Create prompt for LLM
             prompt = f"""Based on the following context from the user's study materials, answer their question.

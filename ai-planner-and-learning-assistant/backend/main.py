@@ -2,22 +2,24 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.database import supabase
 from dotenv import load_dotenv
-from app.routes.upload import router as upload
+from app.routes.upload import router as upload_router
+from backend.app.routes.subjects import router as subjects_router
+from app.routes.chat import router as chat_router
 
-load_dotenv
+load_dotenv()
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", # Next.js dev server
-        "https://your-vercel-app.vercel.app" ] # Production, 
+    allow_origins=["http://localhost:3000", "https://your-vercel-app.vercel.app"],
     allow_credentials=True,
-    allow_methods=["*"]
+    allow_methods=["*"],
+    allow_headers=["*"]
 )
 # Include routers
-app.include_router(upload.router, prefix="/api")
-app.include_router(subjects.router, prefix="/api")
-app.include_router(chat.router, prefix="/api")
+app.include_router(upload_router, prefix="/api")
+app.include_router(subjects_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
 
 @app.get("/")
 def read_root():

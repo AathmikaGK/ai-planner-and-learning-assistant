@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from app.services.rag_service import rag_service
+from app.tools.chat_RAG_tool import rag_service
 from app.models.schemas import ChatQuery
 
 router = APIRouter(prefix="/chat", tags=["Chat"])

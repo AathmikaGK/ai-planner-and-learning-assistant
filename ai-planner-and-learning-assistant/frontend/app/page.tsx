@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { subjectsApi, Subject } from './lib/api';
-import SubjectList from './components/SubjectList';
-import MaterialUpload from './components/MaterialUpload';
-import ChatBox from './components/ChatBox';
+import { subjectsApi, Subject } from '@/lib/api';
+import SubjectList from '@/components/SubjectList';
+import MaterialUpload from '@/components/MaterialUpload';
+import ChatBox from '@/components/ChatBox';
 
 export default function Dashboard() {
   const [userEmail] = useState('user@example.com'); //  Add auth later
