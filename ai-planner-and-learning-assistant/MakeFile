@@ -1,0 +1,76 @@
+# Makefile for AI Planner and Learning assistant Docker Management
+
+.PHONY: help build up down logs clean dev prod restart backend-logs frontend-logs shell-backend shell-frontend
+
+# Default target
+help:
+	@echo "AI Planner Docker Commands:"
+	@echo "  make dev          - Start development environment"
+	@echo "  make prod         - Start production environment"
+	@echo "  make build        - Build all containers"
+	@echo "  make up           - Start all services"
+	@echo "  make down         - Stop all services"
+	@echo "  make restart      - Restart all services"
+	@echo "  make logs         - View all logs"
+	@echo "  make backend-logs - View backend logs"
+	@echo "  make frontend-logs- View frontend logs"
+	@echo "  make clean        - Remove all containers and volumes"
+	@echo "  make shell-backend- Open shell in backend container"
+	@echo "  make shell-frontend- Open shell in frontend container"
+
+# Development environment
+dev:
+	docker-compose -f docker-compose.dev.yml up --build
+
+# Production environment
+prod:
+	docker-compose up --build
+
+# Build containers
+build:
+	docker-compose build
+
+# Start services
+up:
+	docker-compose up -d
+
+# Stop services
+down:
+	docker-compose down
+
+# Restart services
+restart:
+	docker-compose restart
+
+# View logs
+logs:
+	docker-compose logs -f
+
+# View backend logs
+backend-logs:
+	docker-compose logs -f backend
+
+# View frontend logs
+frontend-logs:
+	docker-compose logs -f frontend
+
+# Clean up everything
+clean:
+	docker-compose down -v
+	docker system prune -f
+
+# Shell access to backend
+shell-backend:
+	docker-compose exec backend /bin/bash
+
+# Shell access to frontend
+shell-frontend:
+	docker-compose exec frontend /bin/sh
+
+# Run backend tests (if you add tests)
+#test-backend:
+#	docker-compose exec backend pytest
+
+# Check backend health
+health:
+	@curl -f http://localhost:8000/health || echo "Backend is not healthy"

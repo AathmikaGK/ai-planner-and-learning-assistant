@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  # FastAPI Backend (Development)
+  backend:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+    container_name: ai-planner-backend-dev
+    ports:
+      - "8000:8000"
+    environment:
+      # Supabase Configuration
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+      - DATABASE_URL=${DATABASE_URL}
+      
+      # OpenAI/LangChain Configuration
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      
+      # Application Settings
+      - ENVIRONMENT=development
+      - DEBUG=True
+      
+    volumes:
+      # Mount source code for hot reloading
+      - ./backend:/app
+      # Cache Python packages
+      - backend-cache:/root/.cache
+    networks:
+      - app-network
+    restart: unless-stopped
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Next.js Frontend (Development)
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.dev.Dockerfile
+      target: dev
+    container_name: ai-planner-frontend-dev
+    ports:
+      - "3000:3000"
+    environment:
+      # Backend API URL
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      
+      # Supabase Configuration
+      - NEXT_PUBLIC_SUPABASE_URL=${SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      
+      # Development settings
+      - NODE_ENV=development
+      
+    volumes:
+      # Mount source code for hot reloading
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+    networks:
+      - app-network
+    restart: unless-stopped
+    command: npm run dev
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  backend-cache:
