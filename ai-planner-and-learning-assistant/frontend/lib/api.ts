@@ -6,7 +6,7 @@ export interface Subject {
   subjects: {
     subject_id: string;
     subject_name: string;
-    subject_code: string;
+    subject_code: string | null;
   };
 }
 
@@ -24,7 +24,7 @@ export const subjectsApi = {
     const res = await fetch(`${API_BASE_URL}/subjects/${userEmail}`);
     if (!res.ok) throw new Error('Failed to fetch subjects');
     const data = await res.json();
-    return data.subjects;
+    return data.subjects || [];
   },
 
   create: async (userEmail: string, subjectName: string, subjectCode?: string) => {
@@ -37,10 +37,14 @@ export const subjectsApi = {
         subject_code: subjectCode 
       })
     });
-    if (!res.ok) throw new Error('Failed to create subject');
+    if (!res.ok) {
+      const error = await res.json();  // ✅ Better error handling
+      throw new Error(error.detail || 'Failed to create subject');
+    }
     return res.json();
   }
 };
+
 
 // Materials API
 export const materialsApi = {
@@ -63,7 +67,7 @@ export const materialsApi = {
     const res = await fetch(`${API_BASE_URL}/upload/materials/${userSubjectId}`);
     if (!res.ok) throw new Error('Failed to fetch materials');
     const data = await res.json();
-    return data.materials;
+    return data.materials || [];
   }
 };
 

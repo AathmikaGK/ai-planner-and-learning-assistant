@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from app.services.database import supabase
 from pydantic import BaseModel
+from datetime import datetime
 from app.models.schemas import UserSubjectCreate
 
 router = APIRouter(prefix="/subjects", tags=["Subjects"])
@@ -11,14 +12,18 @@ class SubjectCreate(BaseModel):
     subject_code: str = None
 
 @router.post("/")
-async def create_subject(subject: UserSubjectCreate):
+async def create_subject(subject: SubjectCreate):
     """Create a new subject"""
     try:
         # First create subject
         subject_data = {
             "subject_name": subject.subject_name,
-            "subject_code": subject.subject_code
+            "subject_code": subject.subject_code,
+            "created_at": datetime.now().isoformat() 
         }
+        if not subject_result.data: 
+            raise HTTPException(status_code=500, detail="Failed to create subject")
+
         subject_result = supabase.table("subjects").insert(subject_data).execute()
         subject_id = subject_result.data[0]["subject_id"]
         
@@ -26,7 +31,7 @@ async def create_subject(subject: UserSubjectCreate):
         user_subject_data = {
             "user_email": subject.user_email,
             "subject_id": subject_id,
-            "created_at": supabase.func.now()
+            "created_at": datetime.now().isoformat() 
         }
         user_subject = supabase.table("user_subjects").insert(user_subject_data).execute()
         
@@ -46,7 +51,8 @@ async def get_user_subjects(user_email: str):
             "*, subjects(*)"
         ).eq("user_email", user_email).execute()
         
-        return {"subjects": result.data}
+        return {"subjects": result.data if result.data else []}
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
