@@ -16,6 +16,16 @@ export interface Material {
   storage_url: string;
   processing_status: string;
   upload_date: string;
+  file_type: string;
+  file_size: number;
+}
+
+export interface MaterialUploadResponse {
+  material_id: string;
+  file_name: string;
+  storage_url: string;
+  processing_status: string;
+  message: string;
 }
 
 // Subjects API
@@ -34,21 +44,25 @@ export const subjectsApi = {
       body: JSON.stringify({ 
         user_email: userEmail, 
         subject_name: subjectName, 
-        subject_code: subjectCode 
+        subject_code: subjectCode || null
       })
     });
     if (!res.ok) {
-      const error = await res.json();  // ✅ Better error handling
+      const error = await res.json();
       throw new Error(error.detail || 'Failed to create subject');
     }
     return res.json();
   }
 };
 
-
 // Materials API
 export const materialsApi = {
-  upload: async (file: File, userEmail: string, subjectId: string, topicId?: string) => {
+  upload: async (
+    file: File, 
+    userEmail: string, 
+    subjectId: string, 
+    topicId?: string
+  ): Promise<MaterialUploadResponse> => {  // ✅ Specific return type
     const formData = new FormData();
     formData.append('file', file);
     formData.append('user_email', userEmail);
@@ -59,13 +73,39 @@ export const materialsApi = {
       method: 'POST',
       body: formData,
     });
-    if (!res.ok) throw new Error('Failed to upload material');
+
+    if (!res.ok) {
+      let errorMessage = 'Upload failed';
+
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (e) {
+        errorMessage = `Upload failed with status ${res.status}`;
+      }
+
+      throw new Error(errorMessage);
+    }
+
     return res.json();
   },
 
   getBySubject: async (userSubjectId: string): Promise<Material[]> => {
     const res = await fetch(`${API_BASE_URL}/upload/materials/${userSubjectId}`);
-    if (!res.ok) throw new Error('Failed to fetch materials');
+    
+    if (!res.ok) {
+      let errorMessage = 'Failed to fetch materials';
+      
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (e) {
+        errorMessage = `Fetch failed with status ${res.status}`;
+      }
+      
+      throw new Error(errorMessage);
+    }
+    
     const data = await res.json();
     return data.materials || [];
   }
@@ -79,7 +119,20 @@ export const chatApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_subject_id: userSubjectId, question })
     });
-    if (!res.ok) throw new Error('Failed to get answer');
+    
+    if (!res.ok) {
+      let errorMessage = 'Failed to get answer';
+      
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (e) {
+        errorMessage = `Request failed with status ${res.status}`;
+      }
+      
+      throw new Error(errorMessage);
+    }
+    
     return res.json();
   }
 };

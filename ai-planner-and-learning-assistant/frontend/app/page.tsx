@@ -94,6 +94,7 @@ export default function Dashboard() {
                   userEmail={userEmail}
                   subjectId={selectedSubject.subject_id}
                   userSubjectId={selectedSubject.user_subject_id}
+                  topic_id={null} 
                 />
               </div>
 

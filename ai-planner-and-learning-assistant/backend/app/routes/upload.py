@@ -17,14 +17,14 @@ async def upload_material(
     topic_id: str = Form(None)
 ):
     """
-    Upload study material (PDF, TXT, etc.)
+    Upload study material (PDF, TXT,DOCX etc.)
     - Uploads file to Supabase storage
     - Extracts text content
     - Processes with RAG in background
     """
     
     # Validate file type
-    allowed_types = ["application/pdf", "text/plain"]
+    allowed_types = ["application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ]
     if file.content_type not in allowed_types:
         raise HTTPException(
             status_code=400,
