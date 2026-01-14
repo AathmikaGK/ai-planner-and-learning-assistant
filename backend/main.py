@@ -11,7 +11,11 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "https://your-vercel-app.vercel.app"],
+    allow_origins=["http://localhost:3000", 
+                "https://your-vercel-app.vercel.app",
+                "https://aiplannerandlearningassistant.vercel.app",
+                "https://ai-planner-and-learning-git-93cc13-aathmikas-projects-493e6003.vercel.app",
+                "https://ai-planner-and-learning-assistant-amqauyfk1.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -34,6 +38,13 @@ async def check_db():
     # Query the "users" table just like your frontend did
     response = supabase.table("users").select("*").execute()
     return {"data": response.data}
+
+# Railway deployment
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", 8000))  
+    uvicorn.run(app, host="0.0.0.0", port=port)
+
 """
 @app.get("/user-profile")
 def upload():
