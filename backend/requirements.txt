@@ -2,12 +2,13 @@ fastapi
 uvicorn 
 python-multipart 
 python-dotenv 
-supabase
+supabase>=2.9.0
 
 PyPDF2 
 litellm 
 pypdf2 
-python-magic-bin  
+python-magic; sys_platform != 'win32'
+python-magic-bin; sys_platform == 'win32'
 pgvector
 
 openai
@@ -18,5 +19,8 @@ langchain-google-genai
 
 pytest==7.4.3
 pytest-asyncio==0.21.1
-httpx==0.25.0
+httpx>=0.27.0
 pytest-mock==3.12.0
+
+gotrue>=2.0.0
+

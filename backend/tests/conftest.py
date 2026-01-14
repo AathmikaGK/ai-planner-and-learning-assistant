@@ -1,9 +1,21 @@
-import pytest
-from fastapi.testclient import TestClient
-from unittest.mock import Mock, MagicMock
-from app.main import app  # Adjust import based on your main file location
-from app.services.database import supabase
+# conftest.py
+import sys
+from pathlib import Path
+from dotenv import load_dotenv
 
+# 1. Setup paths FIRST
+backend_dir = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(backend_dir))
+
+# 2. Load environment variables BEFORE importing app modules
+env_path = backend_dir / '.env'
+load_dotenv(dotenv_path=env_path)
+
+# 3. Now import everything
+import pytest
+from unittest.mock import MagicMock
+from fastapi.testclient import TestClient
+from main import app  # ← This imports your FastAPI app from main.py
 
 @pytest.fixture
 def client():

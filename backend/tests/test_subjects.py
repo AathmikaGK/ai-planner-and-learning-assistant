@@ -4,7 +4,7 @@ from fastapi import HTTPException
 
 
 class TestCreateSubject:
-    """Tests for POST /subjects/ endpoint"""
+    """Tests for POST /api/subjects/ endpoint"""
     
     def test_create_subject_success(self, client, mock_supabase, sample_subject_data):
         """Test successful subject creation"""
@@ -30,7 +30,7 @@ class TestCreateSubject:
         ]
         
         # Make request
-        response = client.post("/subjects/", json=sample_subject_data)
+        response = client.post("/api/subjects/", json=sample_subject_data)
         
         # Assertions
         assert response.status_code == 200
@@ -67,7 +67,7 @@ class TestCreateSubject:
         ]
         
         # Request without subject_code
-        response = client.post("/subjects/", json={
+        response = client.post("/api/subjects/", json={
             "user_email": "test@example.com",
             "subject_name": "Physics"
         })
@@ -80,7 +80,7 @@ class TestCreateSubject:
     def test_create_subject_missing_required_fields(self, client):
         """Test creating subject with missing required fields"""
         # Missing subject_name
-        response = client.post("/subjects/", json={
+        response = client.post("/api/subjects/", json={
             "user_email": "test@example.com"
         })
         
@@ -89,7 +89,7 @@ class TestCreateSubject:
     
     def test_create_subject_invalid_email(self, client, mock_supabase):
         """Test creating subject with invalid email format"""
-        response = client.post("/subjects/", json={
+        response = client.post("/api/subjects/", json={
             "user_email": "invalid-email",
             "subject_name": "Chemistry"
         })
@@ -106,7 +106,7 @@ class TestCreateSubject:
             "Database connection failed"
         )
         
-        response = client.post("/subjects/", json={
+        response = client.post("/api/subjects/", json={
             "user_email": "test@example.com",
             "subject_name": "Biology"
         })
@@ -122,7 +122,7 @@ class TestCreateSubject:
         
         mock_supabase.table.return_value.insert.return_value.execute.return_value = mock_result
         
-        response = client.post("/subjects/", json={
+        response = client.post("/api/subjects/", json={
             "user_email": "test@example.com",
             "subject_name": "History"
         })
@@ -137,7 +137,7 @@ class TestCreateSubject:
             "duplicate key value violates unique constraint"
         )
         
-        response = client.post("/subjects/", json={
+        response = client.post("/api/subjects/", json={
             "user_email": "test@example.com",
             "subject_name": "Mathematics",
             "subject_code": "MATH101"
@@ -147,7 +147,7 @@ class TestCreateSubject:
 
 
 class TestGetUserSubjects:
-    """Tests for GET /subjects/{user_email} endpoint"""
+    """Tests for GET /api/subjects/{user_email} endpoint"""
     
     def test_get_subjects_success(self, client, mock_supabase):
         """Test successfully retrieving user subjects"""
@@ -177,7 +177,7 @@ class TestGetUserSubjects:
         
         mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value = mock_result
         
-        response = client.get("/subjects/test@example.com")
+        response = client.get("/api/subjects/test@example.com")
         
         assert response.status_code == 200
         data = response.json()
@@ -194,7 +194,7 @@ class TestGetUserSubjects:
         
         mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value = mock_result
         
-        response = client.get("/subjects/newuser@example.com")
+        response = client.get("/api/subjects/newuser@example.com")
         
         assert response.status_code == 200
         data = response.json()
@@ -209,7 +209,7 @@ class TestGetUserSubjects:
         mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value = mock_result
         
         # API should still work, just return empty
-        response = client.get("/subjects/invalid-email")
+        response = client.get("/api/subjects/invalid-email")
         
         assert response.status_code == 200
     
@@ -221,7 +221,7 @@ class TestGetUserSubjects:
         
         mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value = mock_result
         
-        response = client.get("/subjects/test+tag@example.com")
+        response = client.get("/api/subjects/test+tag@example.com")
         
         assert response.status_code == 200
     
@@ -232,7 +232,7 @@ class TestGetUserSubjects:
             "Connection timeout"
         )
         
-        response = client.get("/subjects/test@example.com")
+        response = client.get("/api/subjects/test@example.com")
         
         assert response.status_code == 500
         assert "Connection timeout" in response.json()["detail"]
@@ -256,7 +256,7 @@ class TestGetUserSubjects:
         
         mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value = mock_result
         
-        response = client.get("/subjects/test@example.com")
+        response = client.get("/api/subjects/test@example.com")
         
         assert response.status_code == 200
         data = response.json()
@@ -293,11 +293,11 @@ class TestGetUserSubjects:
         ]
         
         # Request for user 1
-        response1 = client.get("/subjects/user1@example.com")
+        response1 = client.get("/api/subjects/user1@example.com")
         assert response1.json()["subjects"][0]["subjects"]["subject_name"] == "Math"
         
         # Request for user 2
-        response2 = client.get("/subjects/user2@example.com")
+        response2 = client.get("/api/subjects/user2@example.com")
         assert response2.json()["subjects"][0]["subjects"]["subject_name"] == "Physics"
 
 
@@ -335,7 +335,7 @@ class TestSubjectIntegration:
         mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value = retrieve_result
         
         # Create subject
-        create_response = client.post("/subjects/", json={
+        create_response = client.post("/api/subjects/", json={
             "user_email": "student@example.com",
             "subject_name": "Computer Science",
             "subject_code": "CS101"
@@ -343,7 +343,7 @@ class TestSubjectIntegration:
         assert create_response.status_code == 200
         
         # Retrieve subjects
-        get_response = client.get("/subjects/student@example.com")
+        get_response = client.get("/api/subjects/student@example.com")
         assert get_response.status_code == 200
         subjects = get_response.json()["subjects"]
         assert len(subjects) == 1

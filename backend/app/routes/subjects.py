@@ -21,10 +21,11 @@ async def create_subject(subject: SubjectCreate):
             "subject_code": subject.subject_code,
             "created_at": datetime.now().isoformat() 
         }
+        subject_result = supabase.table("subjects").insert(subject_data).execute()
+        
         if not subject_result.data: 
             raise HTTPException(status_code=500, detail="Failed to create subject")
-
-        subject_result = supabase.table("subjects").insert(subject_data).execute()
+        
         subject_id = subject_result.data[0]["subject_id"]
         
         # Then link to user
