@@ -15,7 +15,7 @@ load_dotenv(dotenv_path=env_path)
 import pytest
 from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
-from main import app  # ← This imports your FastAPI app from main.py
+from main import app  
 
 @pytest.fixture
 def client():
