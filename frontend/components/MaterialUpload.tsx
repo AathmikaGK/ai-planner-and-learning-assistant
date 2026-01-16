@@ -8,13 +8,15 @@ interface MaterialUploadProps {
   subjectId: string;
   userSubjectId: string;
   topic_id: string | null;
+  onUploadSuccess?: () => void;
 }
 
-export default function MaterialUpload({ 
-  userEmail, 
-  subjectId, 
+export default function MaterialUpload({
+  userEmail,
+  subjectId,
   userSubjectId,
-  topic_id  
+  topic_id,
+  onUploadSuccess
 }: MaterialUploadProps) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -46,10 +48,18 @@ export default function MaterialUpload({
       
       setMessage(`✅ ${response.message}`);
       setFile(null);
-      
+
       // Reset file input
       const fileInput = document.getElementById('file-input') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
+
+      // Notify parent of successful upload
+      onUploadSuccess?.();
+
+      // Auto-dismiss success message after 5 seconds
+      setTimeout(() => {
+        setMessage('');
+      }, 5000);
       
     } catch (error) {
       if (error instanceof Error) {

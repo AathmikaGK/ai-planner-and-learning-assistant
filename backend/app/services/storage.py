@@ -9,7 +9,7 @@ from datetime import datetime
 class StorageService:
     def __init__(self):
         self.supabase: Client = supabase
-        self.bucket_name = "study-materials" 
+        self.bucket_name = "study_materials" 
     
     async def upload_file(self, file: UploadFile, user_email: str, subject_id: str) -> dict:
         """Upload file to Supabase storage"""

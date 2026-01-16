@@ -3,6 +3,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8
 export interface Subject {
   user_subject_id: string;
   subject_id: string;
+  difficulty_rating: number;
+  priority: number;
+  deadline: string | null;
+  colour: string;
   subjects: {
     subject_id: string;
     subject_name: string;
@@ -28,6 +32,25 @@ export interface MaterialUploadResponse {
   message: string;
 }
 
+export interface SubjectCreateData {
+  user_email: string;
+  subject_name: string;
+  subject_code?: string | null;
+  difficulty_rating?: number;
+  priority?: number;
+  deadline?: string | null;
+  colour?: string;
+}
+
+export interface SubjectUpdateData {
+  subject_name?: string;
+  subject_code?: string | null;
+  difficulty_rating?: number;
+  priority?: number;
+  deadline?: string | null;
+  colour?: string;
+}
+
 // Subjects API
 export const subjectsApi = {
   getAll: async (userEmail: string): Promise<Subject[]> => {
@@ -37,19 +60,39 @@ export const subjectsApi = {
     return data.subjects || [];
   },
 
-  create: async (userEmail: string, subjectName: string, subjectCode?: string) => {
+  create: async (data: SubjectCreateData) => {
     const res = await fetch(`${API_BASE_URL}/subjects/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        user_email: userEmail, 
-        subject_name: subjectName, 
-        subject_code: subjectCode || null
-      })
+      body: JSON.stringify(data)
     });
     if (!res.ok) {
       const error = await res.json();
       throw new Error(error.detail || 'Failed to create subject');
+    }
+    return res.json();
+  },
+
+  update: async (userSubjectId: string, data: SubjectUpdateData) => {
+    const res = await fetch(`${API_BASE_URL}/subjects/user-subject/${userSubjectId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to update subject');
+    }
+    return res.json();
+  },
+
+  delete: async (userSubjectId: string) => {
+    const res = await fetch(`${API_BASE_URL}/subjects/user-subject/${userSubjectId}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to delete subject');
     }
     return res.json();
   }
@@ -62,7 +105,7 @@ export const materialsApi = {
     userEmail: string, 
     subjectId: string, 
     topicId?: string
-  ): Promise<MaterialUploadResponse> => {  // ✅ Specific return type
+  ): Promise<MaterialUploadResponse> => {  // Specific return type
     const formData = new FormData();
     formData.append('file', file);
     formData.append('user_email', userEmail);
@@ -92,22 +135,41 @@ export const materialsApi = {
 
   getBySubject: async (userSubjectId: string): Promise<Material[]> => {
     const res = await fetch(`${API_BASE_URL}/upload/materials/${userSubjectId}`);
-    
+
     if (!res.ok) {
       let errorMessage = 'Failed to fetch materials';
-      
+
       try {
         const errorData = await res.json();
         errorMessage = errorData.detail || errorMessage;
       } catch (e) {
         errorMessage = `Fetch failed with status ${res.status}`;
       }
-      
+
       throw new Error(errorMessage);
     }
-    
+
     const data = await res.json();
     return data.materials || [];
+  },
+
+  delete: async (materialId: string): Promise<void> => {
+    const res = await fetch(`${API_BASE_URL}/upload/materials/${materialId}`, {
+      method: 'DELETE',
+    });
+
+    if (!res.ok) {
+      let errorMessage = 'Failed to delete material';
+
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (e) {
+        errorMessage = `Delete failed with status ${res.status}`;
+      }
+
+      throw new Error(errorMessage);
+    }
   }
 };
 

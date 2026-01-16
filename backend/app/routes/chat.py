@@ -15,4 +15,7 @@ async def ask_question(query: ChatQuery):
         )
         return {"answer": answer}
     except Exception as e:
+        print(f"Chat error: {e}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))

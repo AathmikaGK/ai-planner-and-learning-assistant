@@ -44,8 +44,9 @@ async def upload_material(
         
         # 2. Upload file to storage
         storage_result = await storage_service.upload_file(file, user_email, subject_id)
-        
-        # 3. Extract text
+
+        # 3. Extract text 
+        await file.seek(0)
         extracted_text = await extract_text(file)
         
         # 4. Create material record
@@ -118,7 +119,42 @@ async def get_materials(user_subject_id: str):
         materials = supabase.table("materials").select("*").eq(
             "user_subject_id", user_subject_id
         ).order("upload_date", desc=True).execute()
-        
+
         return {"materials": materials.data}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/materials/{material_id}")
+async def delete_material(material_id: str):
+    """Delete a material and its associated data"""
+    try:
+        # Get material to find storage path
+        material = supabase.table("materials").select("*").eq(
+            "material_id", material_id
+        ).execute()
+
+        if not material.data:
+            raise HTTPException(status_code=404, detail="Material not found")
+
+        storage_path = material.data[0].get("metadata", {}).get("storage_path")
+
+        # Delete from storage if path exists
+        if storage_path:
+            await storage_service.delete_file(storage_path)
+
+        # Delete embeddings for this material
+        supabase.table("material_embeddings").delete().eq(
+            "metadata->>material_id", material_id
+        ).execute()
+
+        # Delete material record
+        supabase.table("materials").delete().eq(
+            "material_id", material_id
+        ).execute()
+
+        return {"message": "Material deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

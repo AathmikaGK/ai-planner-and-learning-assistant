@@ -18,7 +18,7 @@ class RAGService:
             google_api_key=os.getenv("GOOGLE_API_KEY")
         )
         self.llm = ChatGoogleGenerativeAI(
-            model="gemini-1.5-flash", # faster and cheaper for this use case
+            model="gemini-2.0-flash",
             temperature=0.7,
             google_api_key=os.getenv("GOOGLE_API_KEY")
         )
@@ -96,7 +96,7 @@ class RAGService:
                 'match_materials',
                 {
                     'query_embedding': query_embedding,
-                    'match_threshold': 0.7,
+                    'match_threshold': 0.3,
                     'match_count': top_k,
                     'user_subject_filter': user_subject_id
                 }
@@ -126,10 +126,13 @@ class RAGService:
             
             # 3. Search for similar chunks using pgvector
             # This uses Supabase's vector similarity search
-            chunk = self.similarity_search(question, user_subject_id, 5)
+            chunks = await self.similarity_search(question, user_subject_id, 5)
 
             # 4. Build context from retrieved chunks
-            context = "\n\n".join([chunk["chunk_text"] for chunk in chunk])
+            if isinstance(chunks, str):
+                # similarity_search returned an error message
+                return chunks
+            context = "\n\n".join([chunk["chunk_text"] for chunk in chunks])
             if not context:
                 return "I couldn't find relevant information in your materials to answer this question."
             
@@ -140,9 +143,9 @@ class RAGService:
                         Answer: Provide a clear, concise answer based only on the context above. If the context doesn't contain enough information, say so."""
 
             # 6. Get answer from LLM
-            response = self.llm.predict(prompt)
-            
-            return response
+            response = self.llm.invoke(prompt)
+
+            return response.content
             
         except Exception as e:
             raise Exception(f"Query failed: {str(e)}")
