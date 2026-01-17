@@ -212,6 +212,16 @@ export default function Dashboard() {
                     <div className="text-xs text-gray-500 mb-3 px-1">
                       Files for: <span className="font-medium text-gray-700">{selectedSubject.subjects.subject_name}</span>
                     </div>
+                    {/* Upload section in Files tab */}
+                    <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+                      <MaterialUpload
+                        userEmail={userEmail}
+                        subjectId={selectedSubject.subject_id}
+                        userSubjectId={selectedSubject.user_subject_id}
+                        topic_id={null}
+                        onUploadSuccess={handleUploadSuccess}
+                      />
+                    </div>
                     {materialsLoading ? (
                       <div className="text-center py-8 text-gray-500 text-sm">Loading...</div>
                     ) : materials.length === 0 ? (
@@ -284,14 +294,14 @@ export default function Dashboard() {
         <main className="flex-1 flex flex-col">
           {selectedSubject ? (
             <>
-              {/* Subject Header & Upload */}
+              {/* Subject Header */}
               <div className="p-6 border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-3 mb-4">
+                <div className="flex items-center gap-3">
                   <div
                     className="w-4 h-4 rounded-full"
                     style={{ backgroundColor: selectedSubject.colour || '#3B82F6' }}
                   />
-                  <h2 className="text-xl font-semibold">
+                  <h2 className="text-xl font-semibold text-gray-900">
                     {selectedSubject.subjects.subject_name}
                     {selectedSubject.subjects.subject_code && (
                       <span className="text-gray-500 text-base ml-2">
@@ -300,13 +310,6 @@ export default function Dashboard() {
                     )}
                   </h2>
                 </div>
-                <MaterialUpload
-                  userEmail={userEmail}
-                  subjectId={selectedSubject.subject_id}
-                  userSubjectId={selectedSubject.user_subject_id}
-                  topic_id={null}
-                  onUploadSuccess={handleUploadSuccess}
-                />
               </div>
 
               {/* Chat Section */}

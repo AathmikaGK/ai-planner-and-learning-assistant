@@ -87,11 +87,16 @@ async def upload_material(
             processing_status="processing",
             message="File uploaded successfully. Processing in background."
         )
-    
+
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        error_msg = str(e)
+        # Parse database errors for user-friendly messages
+        if "value too long" in error_msg or "character varying" in error_msg:
+            raise HTTPException(status_code=400, detail="Filename is too long (max 50 characters)")
+        print(f"Upload error: {e}")
+        raise HTTPException(status_code=500, detail=error_msg)
 
 
 async def process_material_background(material_id: str, text: str, metadata: dict):
