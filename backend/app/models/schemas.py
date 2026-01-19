@@ -12,11 +12,6 @@ class MaterialUploadResponse(BaseModel):
     message: str
     extracted_tasks: Optional[int] = 0  # Number of tasks extracted from document
 
-
-# ============================================
-# TASK SCHEMAS
-# ============================================
-
 class ExtractedDeadline(BaseModel):
     """Deadline extracted by AI from document"""
     title: str
@@ -24,7 +19,6 @@ class ExtractedDeadline(BaseModel):
     deadline: Optional[date] = None
     confidence: float = Field(ge=0.0, le=1.0, default=1.0)
     source_text: Optional[str] = None  # Original text snippet
-
 
 class TaskCreate(BaseModel):
     """Create a new task"""
@@ -39,7 +33,6 @@ class TaskCreate(BaseModel):
     deadline_source: str = "manual"  # 'manual', 'extracted', 'inferred'
     extracted_text_snippet: Optional[str] = None
 
-
 class TaskUpdate(BaseModel):
     """Update an existing task"""
     title: Optional[str] = None
@@ -48,7 +41,6 @@ class TaskUpdate(BaseModel):
     manual_priority: Optional[int] = Field(ge=1, le=5, default=None)
     status: Optional[str] = None  # 'pending', 'in_progress', 'completed'
     user_subject_id: Optional[str] = None
-
 
 class TaskResponse(BaseModel):
     """Task response with calculated fields"""
@@ -78,12 +70,10 @@ class TaskResponse(BaseModel):
     depends_on_count: Optional[int] = 0
     dependency_ids: Optional[List[UUID]] = None
 
-
 class TaskDependencyCreate(BaseModel):
     """Create task dependency"""
     task_id: str
     depends_on_task_id: str
-
 
 class DeadlineExtractionResult(BaseModel):
     """Result of AI deadline extraction"""
