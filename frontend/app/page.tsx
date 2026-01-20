@@ -1,13 +1,26 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { subjectsApi, Subject, materialsApi, Material, SubjectCreateData, SubjectUpdateData } from '@/lib/api';
+import {
+  subjectsApi,
+  Subject,
+  materialsApi,
+  Material,
+  SubjectCreateData,
+  SubjectUpdateData,
+  tasksApi,
+  Task,
+  TaskCreateData,
+  TaskUpdateData
+} from '@/lib/api';
 import SubjectList from '@/components/SubjectList';
 import SubjectModal from '@/components/SubjectModal';
 import MaterialUpload from '@/components/MaterialUpload';
 import ChatBox from '@/components/ChatBox';
+import TaskList from '@/components/TaskList';
+import TaskModal from '@/components/TaskModal';
 
-type SidebarTab = 'subjects' | 'files';
+type SidebarTab = 'subjects' | 'files' | 'tasks';
 
 export default function Dashboard() {
   const [userEmail] = useState('user@example.com'); //  Add auth later
@@ -19,12 +32,19 @@ export default function Dashboard() {
   const [materialsLoading, setMaterialsLoading] = useState(false);
   const [deletingMaterial, setDeletingMaterial] = useState<string | null>(null);
 
-  // Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Subject modal state
+  const [isSubjectModalOpen, setIsSubjectModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+
+  // Tasks state
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasksLoading, setTasksLoading] = useState(false);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   useEffect(() => {
     loadSubjects();
+    loadTasks();
   }, []);
 
   useEffect(() => {
@@ -60,14 +80,27 @@ export default function Dashboard() {
     }
   };
 
+  const loadTasks = async () => {
+    setTasksLoading(true);
+    try {
+      const data = await tasksApi.getAll(userEmail);
+      setTasks(data);
+    } catch (error) {
+      console.error('Failed to load tasks:', error);
+    } finally {
+      setTasksLoading(false);
+    }
+  };
+
+  // Subject handlers
   const handleAddSubject = () => {
     setEditingSubject(null);
-    setIsModalOpen(true);
+    setIsSubjectModalOpen(true);
   };
 
   const handleEditSubject = (subject: Subject) => {
     setEditingSubject(subject);
-    setIsModalOpen(true);
+    setIsSubjectModalOpen(true);
   };
 
   const handleDeleteSubject = async (subject: Subject) => {
@@ -77,7 +110,6 @@ export default function Dashboard() {
 
     try {
       await subjectsApi.delete(subject.user_subject_id);
-      // If deleted subject was selected, clear selection
       if (selectedSubject?.user_subject_id === subject.user_subject_id) {
         setSelectedSubject(null);
       }
@@ -88,16 +120,13 @@ export default function Dashboard() {
     }
   };
 
-  const handleModalSubmit = async (data: SubjectCreateData | SubjectUpdateData) => {
+  const handleSubjectModalSubmit = async (data: SubjectCreateData | SubjectUpdateData) => {
     if (editingSubject) {
-      // Update existing subject
       await subjectsApi.update(editingSubject.user_subject_id, data as SubjectUpdateData);
     } else {
-      // Create new subject
       await subjectsApi.create(data as SubjectCreateData);
     }
     await loadSubjects();
-    // Refresh selected subject if it was edited
     if (editingSubject && selectedSubject?.user_subject_id === editingSubject.user_subject_id) {
       const updatedSubjects = await subjectsApi.getAll(userEmail);
       const updated = updatedSubjects.find(s => s.user_subject_id === editingSubject.user_subject_id);
@@ -105,10 +134,13 @@ export default function Dashboard() {
     }
   };
 
+  // Material handlers
   const handleUploadSuccess = () => {
     if (sidebarTab === 'files') {
       loadMaterials();
     }
+    // Reload tasks in case deadlines were extracted
+    loadTasks();
   };
 
   const handleDeleteMaterial = async (materialId: string, fileName: string) => {
@@ -126,6 +158,53 @@ export default function Dashboard() {
     }
   };
 
+  // Task handlers
+  const handleAddTask = () => {
+    setEditingTask(null);
+    setIsTaskModalOpen(true);
+  };
+
+  const handleTaskClick = (task: Task) => {
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
+  };
+
+  const handleToggleComplete = async (task: Task) => {
+    try {
+      if (task.status === 'completed') {
+        await tasksApi.uncomplete(task.id);
+      } else {
+        await tasksApi.complete(task.id);
+      }
+      await loadTasks();
+    } catch (error) {
+      console.error('Failed to toggle task:', error);
+      alert('Failed to update task');
+    }
+  };
+
+  const handleDeleteTask = async (task: Task) => {
+    if (!confirm(`Delete "${task.title}"?`)) return;
+
+    try {
+      await tasksApi.delete(task.id);
+      await loadTasks();
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+      alert('Failed to delete task');
+    }
+  };
+
+  const handleTaskModalSubmit = async (data: TaskCreateData | TaskUpdateData) => {
+    if (editingTask) {
+      await tasksApi.update(editingTask.id, data as TaskUpdateData);
+    } else {
+      await tasksApi.create(data as TaskCreateData);
+    }
+    await loadTasks();
+  };
+
+  // Helper functions
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -144,6 +223,9 @@ export default function Dashboard() {
         return <span className="w-2 h-2 rounded-full bg-gray-400" />;
     }
   };
+
+  // Count pending tasks for badge
+  const pendingTasksCount = tasks.filter(t => t.status !== 'completed').length;
 
   if (loading) {
     return (
@@ -185,11 +267,26 @@ export default function Dashboard() {
             >
               Files
             </button>
+            <button
+              onClick={() => setSidebarTab('tasks')}
+              className={`flex-1 py-3 text-sm font-medium transition-colors relative ${
+                sidebarTab === 'tasks'
+                  ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              Tasks
+              {pendingTasksCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
+                  {pendingTasksCount > 9 ? '9+' : pendingTasksCount}
+                </span>
+              )}
+            </button>
           </div>
 
           {/* Sidebar Content */}
           <div className="flex-1 overflow-y-auto p-3">
-            {sidebarTab === 'subjects' ? (
+            {sidebarTab === 'subjects' && (
               <>
                 <button
                   onClick={handleAddSubject}
@@ -205,14 +302,15 @@ export default function Dashboard() {
                   onDeleteSubject={handleDeleteSubject}
                 />
               </>
-            ) : (
+            )}
+
+            {sidebarTab === 'files' && (
               <>
                 {selectedSubject ? (
                   <>
                     <div className="text-xs text-gray-500 mb-3 px-1">
                       Files for: <span className="font-medium text-gray-700">{selectedSubject.subjects.subject_name}</span>
                     </div>
-                    {/* Upload section in Files tab */}
                     <div className="mb-4 p-3 bg-gray-50 rounded-lg">
                       <MaterialUpload
                         userEmail={userEmail}
@@ -287,6 +385,27 @@ export default function Dashboard() {
                 )}
               </>
             )}
+
+            {sidebarTab === 'tasks' && (
+              <>
+                <button
+                  onClick={handleAddTask}
+                  className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 mb-3 font-medium text-sm"
+                >
+                  + Add Task
+                </button>
+                {tasksLoading ? (
+                  <div className="text-center py-8 text-gray-500 text-sm">Loading...</div>
+                ) : (
+                  <TaskList
+                    tasks={tasks}
+                    onTaskClick={handleTaskClick}
+                    onToggleComplete={handleToggleComplete}
+                    onDeleteTask={handleDeleteTask}
+                  />
+                )}
+              </>
+            )}
           </div>
         </aside>
 
@@ -330,10 +449,20 @@ export default function Dashboard() {
 
       {/* Subject Modal */}
       <SubjectModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSubmit={handleModalSubmit}
+        isOpen={isSubjectModalOpen}
+        onClose={() => setIsSubjectModalOpen(false)}
+        onSubmit={handleSubjectModalSubmit}
         subject={editingSubject}
+        userEmail={userEmail}
+      />
+
+      {/* Task Modal */}
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        onSubmit={handleTaskModalSubmit}
+        task={editingTask}
+        subjects={subjects}
         userEmail={userEmail}
       />
     </div>

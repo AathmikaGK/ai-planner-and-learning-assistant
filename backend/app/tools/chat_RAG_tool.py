@@ -109,45 +109,93 @@ class RAGService:
             raise Exception(f"RAG processing failed: {str(e)}")
         
     async def query(self, user_subject_id: str, question: str) -> str:
-        """Queries Gemini flash model with question and context from materials uploaded"""
+        """Queries Gemini flash model with question and context from materials and tasks"""
         try:
             # 1. Get the user's materials for this subject
             materials = supabase.table("materials").select("material_id").eq(
                 "user_subject_id", user_subject_id
             ).eq("processing_status", "processed").execute()
-            
-            if not materials.data:
-                return "No materials found for this subject. Please upload some documents first."
-            
-            material_ids = [m["material_id"] for m in materials.data]
-            
-            # 2. Create question embedding
-            question_embedding = self.embeddings.embed_query(question)
-            
-            # 3. Search for similar chunks using pgvector
-            # This uses Supabase's vector similarity search
-            chunks = await self.similarity_search(question, user_subject_id, 5)
 
-            # 4. Build context from retrieved chunks
-            if isinstance(chunks, str):
-                # similarity_search returned an error message
-                return chunks
-            context = "\n\n".join([chunk["chunk_text"] for chunk in chunks])
-            if not context:
+            # 2. Get tasks/deadlines for this subject
+            tasks_context = await self._get_tasks_context(user_subject_id)
+
+            if not materials.data and not tasks_context:
+                return "No materials or tasks found for this subject. Please upload some documents first."
+
+            # 3. Search for similar chunks using pgvector (if materials exist)
+            context = ""
+            if materials.data:
+                chunks = await self.similarity_search(question, user_subject_id, 5)
+                if not isinstance(chunks, str):
+                    context = "\n\n".join([chunk["chunk_text"] for chunk in chunks])
+
+            # 4. Build combined context with tasks
+            full_context = ""
+            if context:
+                full_context += f"## Study Materials:\n{context}\n\n"
+            if tasks_context:
+                full_context += f"## Upcoming Tasks & Deadlines:\n{tasks_context}\n\n"
+
+            if not full_context:
                 return "I couldn't find relevant information in your materials to answer this question."
-            
-            # 5. Create prompt for LLM
-            prompt = f"""Based on the following context from the user's study materials, answer their question.
-                        Context: {context}
-                        Question: {question}
-                        Answer: Provide a clear, concise answer based only on the context above. If the context doesn't contain enough information, say so."""
+
+            # 5. Create prompt for LLM with task awareness
+            prompt = f"""You are a helpful study assistant. Based on the following context from the user's study materials and their tasks/deadlines, answer their question.
+
+{full_context}
+
+Question: {question}
+
+Instructions:
+- If the question is about deadlines, due dates, or tasks, prioritize information from the "Upcoming Tasks & Deadlines" section.
+- If the question is about study content, prioritize information from the "Study Materials" section.
+- Provide a clear, concise answer based on the context above.
+- If the context doesn't contain enough information, say so.
+- When mentioning deadlines, always include the specific date if available.
+
+Answer:"""
 
             # 6. Get answer from LLM
             response = self.llm.invoke(prompt)
 
             return response.content
-            
+
         except Exception as e:
             raise Exception(f"Query failed: {str(e)}")
+
+    async def _get_tasks_context(self, user_subject_id: str) -> str:
+        """Get tasks/deadlines context for the subject"""
+        try:
+            # Get tasks for this subject, ordered by due date
+            tasks = supabase.table("tasks").select(
+                "title, description, due_date, status, manual_priority, deadline_confidence, deadline_source, extracted_text_snippet"
+            ).eq(
+                "user_subject_id", user_subject_id
+            ).neq(
+                "status", "completed"
+            ).order(
+                "due_date", desc=False, nullsfirst=False
+            ).limit(10).execute()
+
+            if not tasks.data:
+                return ""
+
+            # Format tasks into readable context
+            task_lines = []
+            for task in tasks.data:
+                line = f"- {task['title']}"
+                if task.get('due_date'):
+                    line += f" (Due: {task['due_date']})"
+                if task.get('description'):
+                    line += f" - {task['description'][:100]}"
+                if task.get('deadline_source') == 'extracted' and task.get('deadline_confidence', 1.0) < 0.8:
+                    line += f" [AI extracted, {int(task['deadline_confidence'] * 100)}% confidence]"
+                task_lines.append(line)
+
+            return "\n".join(task_lines)
+
+        except Exception as e:
+            print(f"Error fetching tasks context: {e}")
+            return ""
 
 rag_service = RAGService()

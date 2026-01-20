@@ -2,9 +2,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.database import supabase
 from dotenv import load_dotenv
+import os
 from app.routes.upload import router as upload_router
 from app.routes.subjects import router as subjects_router
 from app.routes.chat import router as chat_router
+from app.routes.tasks import router as tasks_router
 
 load_dotenv()
 app = FastAPI()
@@ -24,6 +26,7 @@ app.add_middleware(
 app.include_router(upload_router, prefix="/api")
 app.include_router(subjects_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
+app.include_router(tasks_router, prefix="/api")
 
 @app.get("/")
 def read_root():

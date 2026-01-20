@@ -2,6 +2,7 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Background
 from app.services.database import supabase
 from app.services.storage import storage_service
 from app.tools.chat_RAG_tool import rag_service
+from app.services.deadline_extraction import deadline_service
 from app.utils.text_extraction import extract_text
 from app.models.schemas import MaterialUploadResponse
 import uuid
@@ -68,24 +69,26 @@ async def upload_material(
         material = supabase.table("materials").insert(material_data).execute()
         material_id = material.data[0]["material_id"]
         
-        # 5. Process with RAG in background
+        # 5. Process with RAG and deadline extraction in background
         background_tasks.add_task(
             process_material_background,
             material_id,
             extracted_text,
             {
                 "user_subject_id": user_subject_id,
+                "user_email": user_email,
                 "file_name": file.filename,
                 "file_type": file.content_type
             }
         )
-        
+
         return MaterialUploadResponse(
             material_id=material_id,
             file_name=file.filename,
             storage_url=storage_result["public_url"],
             processing_status="processing",
-            message="File uploaded successfully. Processing in background."
+            message="File uploaded successfully. Processing in background.",
+            extracted_tasks=0  # Will be updated after background processing
         )
 
     except HTTPException:
@@ -100,20 +103,48 @@ async def upload_material(
 
 
 async def process_material_background(material_id: str, text: str, metadata: dict):
-    """Background task to process material with RAG"""
+    """Background task to process material with RAG and extract deadlines"""
+    tasks_created = 0
+
     try:
+        # 1. Process with RAG (embeddings)
         await rag_service.process_and_store_material(material_id, text, metadata)
-        
-        # Update processing status
+
+        # 2. Extract deadlines from document
+        try:
+            extraction_result = await deadline_service.extract_deadlines(text)
+
+            if extraction_result.tasks_found > 0:
+                # Create tasks from extracted deadlines
+                created_tasks = await deadline_service.create_tasks_from_extraction(
+                    supabase,
+                    extraction_result,
+                    user_email=metadata.get("user_email"),
+                    user_subject_id=metadata.get("user_subject_id"),
+                    material_id=material_id
+                )
+                tasks_created = len(created_tasks)
+                print(f"Created {tasks_created} tasks from document: {metadata.get('file_name')}")
+
+        except Exception as e:
+            # Don't fail the whole upload if deadline extraction fails
+            print(f"Deadline extraction failed (non-critical): {e}")
+
+        # Update processing status with task count
         supabase.table("materials").update({
-            "processing_status": "processed"
+            "processing_status": "processed",
+            "metadata": {
+                **metadata,
+                "tasks_extracted": tasks_created
+            }
         }).eq("material_id", material_id).execute()
-        
+
     except Exception as e:
         # Update to failed status
+        print(f"Background processing failed: {e}")
         supabase.table("materials").update({
             "processing_status": "failed",
-            "metadata": {"error": str(e)}
+            "metadata": {**metadata, "error": str(e)}
         }).eq("material_id", material_id).execute()
 
 
