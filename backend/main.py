@@ -13,11 +13,15 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", 
-                "https://your-vercel-app.vercel.app",
-                "https://aiplannerandlearningassistant.vercel.app",
-                "https://ai-planner-and-learning-git-93cc13-aathmikas-projects-493e6003.vercel.app",
-                "https://ai-planner-and-learning-assistant-amqauyfk1.vercel.app"],
+    allow_origins=[
+        "http://localhost:3000", 
+        "https://your-vercel-app.vercel.app",
+        "https://aiplannerandlearningassistant.vercel.app",
+        "https://ai-planner-and-learning-git-93cc13-aathmikas-projects-493e6003.vercel.app",
+        "https://ai-planner-and-learning-assistant-amqauyfk1.vercel.app",
+        "https://urban-orbit-jj7x7gqjvqxxfj6v6-3000.app.github.dev",  # Removed trailing slash
+        "*"  # This allows all origins
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]

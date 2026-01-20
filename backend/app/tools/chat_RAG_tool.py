@@ -198,4 +198,16 @@ Answer:"""
             print(f"Error fetching tasks context: {e}")
             return ""
 
+    async def get_chat_history(self, user_email: str):
+        """Fetch chat history for a user"""
+        try:
+            history = supabase.table("chat_queries").select(
+                "conversation_id, question, response, created_at"
+            ).eq("user_email", user_email).order("created_at", desc=False).execute()
+
+            return history.data if history.data else []
+
+        except Exception as e:
+            raise Exception(f"Failed to fetch chat history: {str(e)}")        
+
 rag_service = RAGService()

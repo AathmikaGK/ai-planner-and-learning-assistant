@@ -51,9 +51,27 @@ export interface SubjectUpdateData {
   colour?: string;
 }
 
+export interface ChatMessage {
+  id?: string;
+  conversation_id: string;
+  user_email: string;
+  question?: string;
+  response?: string;
+  message_type: 'user' | 'assistant';
+  created_at?: string;
+}
+
+export interface ChatResponse {
+  answer: string;
+  conversation_id?: string;
+}
+
+
 // Subjects API
 export const subjectsApi = {
   getAll: async (userEmail: string): Promise<Subject[]> => {
+    const url = `${API_BASE_URL}/subjects/${userEmail}`;
+    console.log('Calling API:', url);
     const res = await fetch(`${API_BASE_URL}/subjects/${userEmail}`);
     if (!res.ok) throw new Error('Failed to fetch subjects');
     const data = await res.json();
@@ -173,33 +191,80 @@ export const materialsApi = {
   }
 };
 
-// Chat API
+
+export interface ChatMessage {
+  id?: string;
+  conversation_id: string;
+  user_email: string;
+  question?: string;
+  response?: string;
+  message_type: 'user' | 'assistant';
+  created_at?: string;
+}
+
 export const chatApi = {
-  ask: async (userSubjectId: string, question: string) => {
+  ask: async (user_email: string, question: string, user_subject_id: string): Promise<ChatResponse> => {
     const res = await fetch(`${API_BASE_URL}/chat/ask`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_subject_id: userSubjectId, question })
+      body: JSON.stringify({ user_email, question, user_subject_id })  // ✅ Added user_subject_id
     });
 
     if (!res.ok) {
       let errorMessage = 'Failed to get answer';
-
       try {
         const errorData = await res.json();
         errorMessage = errorData.detail || errorMessage;
       } catch (e) {
         errorMessage = `Request failed with status ${res.status}`;
       }
-
       throw new Error(errorMessage);
     }
 
     return res.json();
+  },
+  
+  getHistory: async (user_email: string, conversation_id: string): Promise<ChatMessage[]> => {
+    const res = await fetch(
+      `${API_BASE_URL}/chat/history?user_email=${encodeURIComponent(user_email)}&conversation_id=${encodeURIComponent(conversation_id)}`
+    );
+    if (!res.ok) {
+      let errorMessage = 'Failed to load history';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (e) {
+        errorMessage = `Request failed with status ${res.status}`;
+      }
+      throw new Error(errorMessage);
+    }
+    return res.json();
+  },
+  
+  saveMessage: async (data: {
+    conversation_id: string;
+    user_email: string;
+    message_type: 'user' | 'assistant';
+    question?: string;
+    response?: string;
+  }): Promise<void> => {
+    const res = await fetch(`${API_BASE_URL}/chat/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      let errorMessage = 'Failed to save message';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (e) {
+        errorMessage = `Request failed with status ${res.status}`;
+      }
+      throw new Error(errorMessage);
+    }
   }
 };
-
-
 // ============================================
 // TASKS API
 // ============================================

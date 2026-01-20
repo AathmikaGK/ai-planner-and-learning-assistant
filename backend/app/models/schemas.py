@@ -99,5 +99,25 @@ class UserSubjectCreate(BaseModel):
     colour: Optional[str] = "#3B82F6"
 
 class ChatQuery(BaseModel):
-    user_subject_id: str
+    user_email: str
     question: str
+    user_subject_id: str 
+    conversation_id: Optional[str] = None
+
+class ChatMessageSave(BaseModel):
+    """Save a chat query/response to database"""
+    conversation_id: str
+    user_email: str
+    question: Optional[str] = None
+    response: Optional[str] = None
+    message_type: str  # 'user' or 'assistant'
+
+class ChatMessageResponse(BaseModel):
+    """Chat message from database"""
+    id: UUID
+    conversation_id: UUID
+    user_email: str
+    question: Optional[str] = None
+    response: Optional[str] = None
+    message_type: str
+    created_at: datetime
