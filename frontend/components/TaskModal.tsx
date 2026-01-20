@@ -10,6 +10,7 @@ interface TaskModalProps {
   task?: Task | null; // For editing
   subjects: Subject[]; // Available subjects to link
   userEmail: string;
+  prefilledDate?: Date; 
 }
 
 export default function TaskModal({
@@ -37,7 +38,9 @@ export default function TaskModal({
       setDueDate(task.due_date || '');
       setPriority(task.manual_priority || 3);
       setSubjectId(task.user_subject_id || '');
-    } else {
+    } else if (prefilledDate) {  
+    setDueDate(prefilledDate.toISOString().split('T')[0]);
+    else {
       setTitle('');
       setDescription('');
       setDueDate('');
