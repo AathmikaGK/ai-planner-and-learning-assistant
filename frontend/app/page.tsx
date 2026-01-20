@@ -19,8 +19,10 @@ import MaterialUpload from '@/components/MaterialUpload';
 import ChatBox from '@/components/ChatBox';
 import TaskList from '@/components/TaskList';
 import TaskModal from '@/components/TaskModal';
+import Calendar from '@/components/Calendar';
+import MiniCalendar from '@/components/MiniCalendar';
 
-type SidebarTab = 'subjects' | 'files' | 'tasks';
+type SidebarTab = 'subjects' | 'files' | 'tasks' | 'calendar';
 
 export default function Dashboard() {
   const [userEmail] = useState('user@example.com'); //  Add auth later
@@ -41,6 +43,9 @@ export default function Dashboard() {
   const [tasksLoading, setTasksLoading] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+
+  // Calendar state
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     loadSubjects();
@@ -204,6 +209,25 @@ export default function Dashboard() {
     await loadTasks();
   };
 
+  // Calendar handlers
+  const handleCalendarTaskClick = (task: Task) => {
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
+  };
+
+  const handleCalendarDateClick = (date: Date) => {
+    setSelectedDate(date);
+    // Optionally open task creation modal with pre-filled date
+    setEditingTask(null);
+    setIsTaskModalOpen(true);
+  };
+
+  const getHighlightedDates = () => {
+    return tasks
+      .filter(t => t.due_date)
+      .map(t => new Date(t.due_date!));
+  };
+
   // Helper functions
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -282,6 +306,16 @@ export default function Dashboard() {
                 </span>
               )}
             </button>
+            <button
+              onClick={() => setSidebarTab('calendar')}
+              className={`flex-1 py-3 text-sm font-medium transition-colors ${
+                sidebarTab === 'calendar'
+                  ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              📅
+            </button>
           </div>
 
           {/* Sidebar Content */}
@@ -344,7 +378,7 @@ export default function Dashboard() {
                               </div>
                             </div>
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <a
+                              
                                 href={material.storage_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -406,43 +440,125 @@ export default function Dashboard() {
                 )}
               </>
             )}
+
+            {sidebarTab === 'calendar' && (
+              <>
+                <div className="mb-4">
+                  <MiniCalendar
+                    selectedDate={selectedDate}
+                    onDateSelect={setSelectedDate}
+                    highlightedDates={getHighlightedDates()}
+                  />
+                </div>
+
+                {/* Task Stats */}
+                <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                  <h3 className="font-semibold text-gray-900 mb-3 text-sm">Summary</h3>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Total Tasks</span>
+                      <span className="font-semibold">{tasks.length}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Pending</span>
+                      <span className="font-semibold text-orange-600">
+                        {tasks.filter(t => t.status === 'pending').length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Completed</span>
+                      <span className="font-semibold text-green-600">
+                        {tasks.filter(t => t.status === 'completed').length}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Upcoming Tasks */}
+                <div className="bg-gray-50 rounded-lg p-3">
+                  <h3 className="font-semibold text-gray-900 mb-3 text-sm">Upcoming</h3>
+                  <div className="space-y-2">
+                    {tasks
+                      .filter(t => t.due_date && new Date(t.due_date) >= new Date())
+                      .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())
+                      .slice(0, 5)
+                      .map(task => (
+                        <div
+                          key={task.id}
+                          onClick={() => handleTaskClick(task)}
+                          className="p-2 bg-white hover:bg-gray-100 rounded cursor-pointer border border-gray-200"
+                        >
+                          <div className="text-sm font-medium text-gray-900 truncate">
+                            {task.title}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {new Date(task.due_date!).toLocaleDateString()}
+                          </div>
+                        </div>
+                      ))}
+                    {tasks.filter(t => t.due_date && new Date(t.due_date) >= new Date()).length === 0 && (
+                      <div className="text-sm text-gray-500 text-center py-4">
+                        No upcoming tasks
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 flex flex-col">
-          {selectedSubject ? (
-            <>
-              {/* Subject Header */}
-              <div className="p-6 border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-4 h-4 rounded-full"
-                    style={{ backgroundColor: selectedSubject.colour || '#3B82F6' }}
-                  />
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    {selectedSubject.subjects.subject_name}
-                    {selectedSubject.subjects.subject_code && (
-                      <span className="text-gray-500 text-base ml-2">
-                        ({selectedSubject.subjects.subject_code})
-                      </span>
-                    )}
-                  </h2>
-                </div>
-              </div>
-
-              {/* Chat Section */}
-              <div className="flex-1 overflow-hidden">
-                <ChatBox userSubjectId={selectedSubject.user_subject_id} />
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center justify-center h-full text-gray-500">
-              <div className="text-center">
-                <p className="text-xl font-medium mb-2">No subject selected</p>
-                <p className="text-sm">Create a new subject to get started</p>
-              </div>
+        <main className="flex-1 flex flex-col overflow-hidden">
+          {sidebarTab === 'calendar' ? (
+            /* Calendar View */
+            <div className="flex-1 overflow-auto p-6 bg-gray-50">
+              <Calendar
+                tasks={tasks}
+                onTaskClick={handleCalendarTaskClick}
+                onDateClick={handleCalendarDateClick}
+              />
             </div>
+          ) : (
+            /* Chat View (default) */
+            <>
+              {selectedSubject ? (
+                <>
+                  {/* Subject Header */}
+                  <div className="p-6 border-b border-gray-200 bg-white">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-4 h-4 rounded-full"
+                        style={{ backgroundColor: selectedSubject.colour || '#3B82F6' }}
+                      />
+                      <h2 className="text-xl font-semibold text-gray-900">
+                        {selectedSubject.subjects.subject_name}
+                        {selectedSubject.subjects.subject_code && (
+                          <span className="text-gray-500 text-base ml-2">
+                            ({selectedSubject.subjects.subject_code})
+                          </span>
+                        )}
+                      </h2>
+                    </div>
+                  </div>
+
+                  {/* Chat Section */}
+                  <div className="flex-1 overflow-hidden">
+                    <ChatBox 
+                      userSubjectId={selectedSubject.user_subject_id}
+                      user_email={userEmail}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center justify-center h-full text-gray-500">
+                  <div className="text-center">
+                    <p className="text-xl font-medium mb-2">No subject selected</p>
+                    <p className="text-sm">Create a new subject to get started</p>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </main>
       </div>
@@ -464,6 +580,7 @@ export default function Dashboard() {
         task={editingTask}
         subjects={subjects}
         userEmail={userEmail}
+        prefilledDate={selectedDate}
       />
     </div>
   );
