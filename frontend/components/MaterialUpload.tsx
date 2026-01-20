@@ -62,11 +62,21 @@ export default function MaterialUpload({
       }, 5000);
       
     } catch (error) {
+      let errorMsg = 'Failed to upload file';
       if (error instanceof Error) {
-        setMessage(`❌ ${error.message}`);
-      } else {
-        setMessage('❌ Failed to upload file');
+        // Parse and clean up error messages
+        const msg = error.message;
+        if (msg.includes('value too long') || msg.includes('character varying')) {
+          errorMsg = 'Upload failed due to a data length issue. Please contact support.';
+        } else if (msg.includes('File type') && msg.includes('not supported')) {
+          errorMsg = 'File type not supported. Please use PDF, DOCX, or TXT.';
+        } else if (msg.includes('not found')) {
+          errorMsg = 'Subject not found. Please try again.';
+        } else {
+          errorMsg = msg;
+        }
       }
+      setMessage(`Upload failed: ${errorMsg}`);
       console.error('Upload error:', error);
     } finally {
       setUploading(false);
