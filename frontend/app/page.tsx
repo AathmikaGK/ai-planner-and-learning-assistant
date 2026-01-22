@@ -378,7 +378,7 @@ export default function Dashboard() {
                               </div>
                             </div>
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              
+                              <a
                                 href={material.storage_url}
                                 target="_blank"
                                 rel="noopener noreferrer"

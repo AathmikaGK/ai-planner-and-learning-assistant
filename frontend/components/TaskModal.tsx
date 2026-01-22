@@ -19,7 +19,8 @@ export default function TaskModal({
   onSubmit,
   task,
   subjects,
-  userEmail
+  userEmail,
+  prefilledDate  
 }: TaskModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -32,23 +33,23 @@ export default function TaskModal({
   const isEdit = !!task;
 
   useEffect(() => {
-    if (task) {
-      setTitle(task.title);
-      setDescription(task.description || '');
-      setDueDate(task.due_date || '');
-      setPriority(task.manual_priority || 3);
-      setSubjectId(task.user_subject_id || '');
-    } else if (prefilledDate) {  
+  if (task) {
+    setTitle(task.title);
+    setDescription(task.description || '');
+    setDueDate(task.due_date || '');
+    setPriority(task.manual_priority || 3);
+    setSubjectId(task.user_subject_id || '');
+  } else if (prefilledDate) {  
     setDueDate(prefilledDate.toISOString().split('T')[0]);
-    else {
-      setTitle('');
-      setDescription('');
-      setDueDate('');
-      setPriority(3);
-      setSubjectId('');
-    }
-    setError('');
-  }, [task, isOpen]);
+  } else {  
+    setTitle('');
+    setDescription('');
+    setDueDate('');
+    setPriority(3);
+    setSubjectId('');
+  }
+  setError('');
+}, [task, isOpen, prefilledDate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
