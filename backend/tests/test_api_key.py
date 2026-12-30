@@ -15,7 +15,7 @@ KEY = (
 
 
 @pytest.mark.skipif(not KEY, reason="GOOGLE_API_KEY is not set")
-@pytest.mark.parametrize("model", ["gemini-2.0-flash", "embedding-001"])
+@pytest.mark.parametrize("model", ["gemini-3.5-flash-lite", "gemini-embedding-001"])
 def test_google_key_and_model(model):
     response = httpx.get(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}",

@@ -69,7 +69,7 @@ class DeadlineExtractionService:
         api_key = os.getenv("GOOGLE_API_KEY")
         # Without a key, extraction is skipped and no tasks are created.
         self.llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash",
+            model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             google_api_key=api_key,
             temperature=0.1  # Low temperature for consistent extraction
         ) if api_key else None

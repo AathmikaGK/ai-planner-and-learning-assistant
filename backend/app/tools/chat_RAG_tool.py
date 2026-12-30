@@ -10,6 +10,18 @@ from supabase import Client
 from app.services.database import supabase, IS_LOCAL
 import os
 
+class Embeddings768(GoogleGenerativeAIEmbeddings):
+    """The database column holds 768 numbers; the model returns 3072 by default."""
+
+    def embed_documents(self, texts, **kwargs):
+        kwargs.setdefault("output_dimensionality", 768)
+        return super().embed_documents(texts, **kwargs)
+
+    def embed_query(self, text, **kwargs):
+        kwargs.setdefault("output_dimensionality", 768)
+        return super().embed_query(text, **kwargs)
+
+
 class RAGService:
     def __init__(self):
         self.supabase: Client = supabase
@@ -17,12 +29,12 @@ class RAGService:
         self.embeddings = None
         self.llm = None
         if api_key or not IS_LOCAL:
-            self.embeddings = GoogleGenerativeAIEmbeddings(
-                model="models/embedding-001", # 768  dimensions
+            self.embeddings = Embeddings768(
+                model="models/gemini-embedding-001",
                 google_api_key=api_key
             )
             self.llm = ChatGoogleGenerativeAI(
-                model="gemini-2.0-flash",
+                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                 temperature=0.7,
                 google_api_key=api_key
             )
