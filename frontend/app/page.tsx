@@ -19,6 +19,7 @@ import MaterialUpload from '@/components/MaterialUpload';
 import ChatBox from '@/components/ChatBox';
 import TaskList from '@/components/TaskList';
 import TaskModal from '@/components/TaskModal';
+import { IS_DEMO } from '@/lib/demoMode';
 
 type SidebarTab = 'subjects' | 'files' | 'tasks';
 
@@ -236,15 +237,28 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="h-dvh flex flex-col bg-gray-50">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 px-6 py-4">
         <h1 className="text-2xl font-bold text-gray-900">AI Learning Assistant</h1>
+        {IS_DEMO && (
+          <p className="text-sm text-gray-600 mt-1">
+            Demo with sample data. Answers are prepared, not generated live, and changes reset when you reload.{' '}
+            <a
+              href="https://github.com/AathmikaGK/ai-planner-and-learning-assistant"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 underline"
+            >
+              See the code and video of the full app
+            </a>
+          </p>
+        )}
       </header>
 
-      <div className="flex h-[calc(100vh-73px)]">
+      <div className="flex flex-col md:flex-row flex-1 min-h-0">
         {/* Sidebar */}
-        <aside className="w-72 bg-white border-r border-gray-200 flex flex-col">
+        <aside className="w-full h-1/3 md:w-72 md:h-auto shrink-0 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex flex-col">
           {/* Sidebar Tabs */}
           <div className="flex border-b border-gray-200">
             <button
@@ -277,7 +291,7 @@ export default function Dashboard() {
             >
               Tasks
               {pendingTasksCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
+                <span className="absolute top-1 right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
                   {pendingTasksCount > 9 ? '9+' : pendingTasksCount}
                 </span>
               )}
@@ -343,7 +357,7 @@ export default function Dashboard() {
                                 {formatFileSize(material.file_size)}
                               </div>
                             </div>
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 focus:opacity-100 transition-opacity">
                               <a
                                 href={material.storage_url}
                                 target="_blank"
@@ -410,11 +424,11 @@ export default function Dashboard() {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 flex flex-col">
+        <main className="flex-1 min-h-0 min-w-0 flex flex-col">
           {selectedSubject ? (
             <>
               {/* Subject Header */}
-              <div className="p-6 border-b border-gray-200 bg-white">
+              <div className="px-6 py-3 md:p-6 border-b border-gray-200 bg-white">
                 <div className="flex items-center gap-3">
                   <div
                     className="w-4 h-4 rounded-full"

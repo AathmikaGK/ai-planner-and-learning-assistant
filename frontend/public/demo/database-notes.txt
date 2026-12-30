@@ -1,0 +1,7 @@
+Normalisation. First normal form requires single values in each column. Second normal form removes columns that depend on only part of a composite key. Third normal form removes columns that depend on another non-key column.
+
+Transactions. ACID stands for atomicity, consistency, isolation and durability. Atomicity means all of a transaction happens or none of it does. Durability means committed changes survive a crash.
+
+Indexes. A B-tree index keeps keys sorted, so lookups and range queries avoid scanning the whole table. Every index also has to be updated on each insert, so too many indexes slow down writes.
+
+Joins. An inner join returns only rows that match in both tables. A left join returns every row from the left table and fills the right side with nulls when there is no match.

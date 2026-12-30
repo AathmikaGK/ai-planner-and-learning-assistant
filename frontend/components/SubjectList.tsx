@@ -67,7 +67,7 @@ export default function SubjectList({
           >
             <button
               onClick={() => onSelectSubject(subject)}
-              className={`w-full text-left px-4 py-3 rounded-lg transition-colors flex items-center gap-3 ${
+              className={`w-full text-left pl-4 pr-12 py-3 rounded-lg transition-colors flex items-center gap-3 ${
                 selectedSubject?.user_subject_id === subject.user_subject_id
                   ? 'bg-blue-50 text-blue-700 font-medium'
                   : 'hover:bg-gray-100 text-gray-700'
@@ -85,17 +85,17 @@ export default function SubjectList({
                   </div>
                 )}
               </div>
-              <button
-                onClick={(e) => handleMenuClick(e, subject.user_subject_id)}
-                className="p-1 hover:bg-gray-200 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                style={{ opacity: menuOpen === subject.user_subject_id ? 1 : undefined }}
-              >
-                <svg className="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
-                  <circle cx="12" cy="6" r="1.5" />
-                  <circle cx="12" cy="12" r="1.5" />
-                  <circle cx="12" cy="18" r="1.5" />
-                </svg>
-              </button>
+            </button>
+            <button
+              onClick={(e) => handleMenuClick(e, subject.user_subject_id)}
+              aria-label={`Options for ${subject.subjects.subject_name}`}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-200 rounded"
+            >
+              <svg className="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="6" r="1.5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <circle cx="12" cy="18" r="1.5" />
+              </svg>
             </button>
 
             {menuOpen === subject.user_subject_id && (

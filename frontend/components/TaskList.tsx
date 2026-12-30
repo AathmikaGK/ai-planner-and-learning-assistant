@@ -189,7 +189,7 @@ export default function TaskList({
           e.stopPropagation();
           onDeleteTask(task);
         }}
-        className="p-1 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+        className="p-1 text-gray-400 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 focus:opacity-100 transition-opacity"
         title="Delete task"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

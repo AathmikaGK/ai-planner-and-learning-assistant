@@ -4,6 +4,8 @@ Upload course material, ask questions, and get answers from the relevant section
 
 ## Demo
 
+**[Try the live demo](https://aiplannerandlearningassistant.vercel.app)**. It runs in your browser with sample data and prepared answers, so it has no AI model and does not accept uploads. The video below shows the full app.
+
 ![Demo](docs/screenshots/demo.gif)
 
 [Download the video (MP4)](docs/screenshots/demo.mp4)
@@ -47,6 +49,8 @@ cp .env.example .env    # optional: SUPABASE_URL, SUPABASE_KEY, GOOGLE_API_KEY
 ```
 
 Without `SUPABASE_URL`, data and uploads are saved locally under `backend/data/`. Without `GOOGLE_API_KEY`, chat returns the closest matching passages instead of an AI answer, and deadlines are not extracted. With Supabase, create the tables with `backend/app/services/tables.sql`.
+
+To run the browser demo locally, start the frontend with `NEXT_PUBLIC_DEMO_MODE=true npm run dev`. Vercel builds use demo mode unless `NEXT_PUBLIC_DEMO_MODE` is set to `false`.
 
 Run the tests with `cd backend && pytest`.
 

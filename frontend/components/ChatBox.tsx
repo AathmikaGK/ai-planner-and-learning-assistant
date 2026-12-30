@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { chatApi } from '../lib/api';
+import { demoQuestions } from '../lib/demoApi';
+import { IS_DEMO } from '../lib/demoMode';
 
 interface Message {
   id: string;
@@ -29,14 +31,16 @@ export default function ChatBox({ userSubjectId }: ChatBoxProps) {
     scrollToBottom();
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || loading) return;
+  const suggestions = IS_DEMO ? demoQuestions(userSubjectId) : [];
+
+  const handleSend = async (question = input) => {
+    if (!question.trim() || loading) return;
 
     // Create user message
     const userMessage: Message = {
       id: Date.now().toString(),
       type: 'user',
-      content: input,
+      content: question,
       timestamp: new Date(),
     };
 
@@ -47,7 +51,7 @@ export default function ChatBox({ userSubjectId }: ChatBoxProps) {
 
     try {
       // Call backend API
-      const response = await chatApi.ask(userSubjectId, input);
+      const response = await chatApi.ask(userSubjectId, question);
       
       // Create assistant message
       const assistantMessage: Message = {
@@ -86,9 +90,11 @@ export default function ChatBox({ userSubjectId }: ChatBoxProps) {
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {messages.length === 0 ? (
-          <div className="text-center text-gray-500 mt-20">
+          <div className="text-center text-gray-500 mt-4 md:mt-20">
             <p className="text-lg font-medium">Ask me anything about your materials</p>
-            <p className="text-sm mt-2">Upload some documents to get started!</p>
+            <p className="text-sm mt-2">
+              {suggestions.length > 0 ? 'Try one of the questions below.' : 'Upload some documents to get started!'}
+            </p>
           </div>
         ) : (
           messages.map((message) => (
@@ -140,18 +146,32 @@ export default function ChatBox({ userSubjectId }: ChatBoxProps) {
 
       {/* Input Area */}
       <div className="border-t border-gray-200 bg-white p-4">
+        {suggestions.length > 0 && (
+          <div className="flex md:flex-wrap gap-2 mb-3 overflow-x-auto">
+            {suggestions.map((question) => (
+              <button
+                key={question}
+                onClick={() => handleSend(question)}
+                disabled={loading}
+                className="shrink-0 text-left text-sm px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+              >
+                {question}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex gap-3">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder="Ask a question about your study materials..."
+            placeholder="Ask a question..."
             rows={1}
             disabled={loading}
-            className="flex-1 resize-none border border-gray-300 rounded-lg px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="flex-1 min-w-0 resize-none border border-gray-300 rounded-lg px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
           />
           <button
-            onClick={handleSend}
+            onClick={() => handleSend()}
             disabled={!input.trim() || loading}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed font-medium transition-colors"
           >

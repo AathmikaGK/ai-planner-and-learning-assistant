@@ -1,3 +1,6 @@
+import { IS_DEMO } from './demoMode';
+import { demoChatApi, demoMaterialsApi, demoSubjectsApi, demoTasksApi } from './demoApi';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api';
 
 export interface Subject {
@@ -52,7 +55,7 @@ export interface SubjectUpdateData {
 }
 
 // Subjects API
-export const subjectsApi = {
+const realSubjectsApi = {
   getAll: async (userEmail: string): Promise<Subject[]> => {
     const res = await fetch(`${API_BASE_URL}/subjects/${userEmail}`);
     if (!res.ok) throw new Error('Failed to fetch subjects');
@@ -99,7 +102,7 @@ export const subjectsApi = {
 };
 
 // Materials API
-export const materialsApi = {
+const realMaterialsApi = {
   upload: async (
     file: File, 
     userEmail: string, 
@@ -174,7 +177,7 @@ export const materialsApi = {
 };
 
 // Chat API
-export const chatApi = {
+const realChatApi = {
   ask: async (userSubjectId: string, question: string) => {
     const res = await fetch(`${API_BASE_URL}/chat/ask`, {
       method: 'POST',
@@ -253,7 +256,7 @@ export interface TaskUpdateData {
   user_subject_id?: string;
 }
 
-export const tasksApi = {
+const realTasksApi = {
   // Get all tasks for a user (ranked by priority)
   getAll: async (
     userEmail: string,
@@ -393,3 +396,9 @@ export const tasksApi = {
     return res.json();
   }
 };
+
+// The public site has no backend, so it uses sample data in the browser instead.
+export const subjectsApi: typeof realSubjectsApi = IS_DEMO ? demoSubjectsApi : realSubjectsApi;
+export const materialsApi: typeof realMaterialsApi = IS_DEMO ? demoMaterialsApi : realMaterialsApi;
+export const chatApi: typeof realChatApi = IS_DEMO ? demoChatApi : realChatApi;
+export const tasksApi: typeof realTasksApi = IS_DEMO ? demoTasksApi : realTasksApi;

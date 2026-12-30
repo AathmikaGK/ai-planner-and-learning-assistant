@@ -1,0 +1,3 @@
+Assessment. The course has a scheduling lab report worth 20 percent, a quiz on memory management worth 15 percent, and a final exam worth 65 percent.
+
+Lab report. Compare round robin and shortest job first on the supplied workload. Report average waiting time and turnaround time, and explain the difference.
