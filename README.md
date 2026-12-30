@@ -2,9 +2,29 @@
 
 Upload course material, ask questions, and get answers from the relevant section instead of searching long PDFs by hand.
 
-![Home screen](docs/screenshots/learning-assistant-home.png)
+## Screenshots
 
-<img src="docs/screenshots/learning-assistant-new-subject.png" alt="Create subject form" width="420">
+Screenshots use sample data.
+
+**Tasks with subject colours and priorities, beside the chat**
+
+![Tasks with subject colours and priorities, beside the chat](docs/screenshots/learning-assistant-home.png)
+
+**Answers from your own study notes**
+
+![Answers from your own study notes](docs/screenshots/chat.png)
+
+**Subjects**
+
+![Subjects](docs/screenshots/subjects.png)
+
+**Uploaded files**
+
+![Uploaded files](docs/screenshots/files.png)
+
+## Demo
+
+[Watch the short demo video](docs/screenshots/demo.mp4)
 
 ## Features
 
