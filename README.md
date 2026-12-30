@@ -2,6 +2,12 @@
 
 Upload course material, ask questions, and get answers from the relevant section instead of searching long PDFs by hand.
 
+## Demo
+
+![Demo](docs/screenshots/demo.gif)
+
+[Download the video (MP4)](docs/screenshots/demo.mp4)
+
 ## Screenshots
 
 Screenshots use sample data.
@@ -21,12 +27,6 @@ Screenshots use sample data.
 **Uploaded files**
 
 ![Uploaded files](docs/screenshots/files.png)
-
-## Demo
-
-![Demo](docs/screenshots/demo.gif)
-
-[Download the video (MP4)](docs/screenshots/demo.mp4)
 
 ## Features
 
