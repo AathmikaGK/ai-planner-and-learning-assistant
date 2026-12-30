@@ -241,7 +241,10 @@ async function closestPassage(userSubjectId: string, question: string) {
     for (const passage of (await response.text()).split(/\r?\n\r?\n/)) {
       const words = new Set(keywords(passage));
       const heading = new Set(keywords(passage.split('.')[0]));
-      const score = wanted.reduce((sum, w) => sum + (words.has(w) ? 1 : 0) + (heading.has(w) ? 1 : 0), 0);
+      let score = wanted.reduce((sum, w) => sum + (words.has(w) ? 1 : 0) + (heading.has(w) ? 1 : 0), 0);
+      // A sentence that opens with the words asked about usually defines them.
+      const defines = passage.split(/\.\s+/).slice(1).some(s => keywords(s).slice(0, wanted.length).join(' ') === wanted.join(' '));
+      if (wanted.length > 0 && defines) score += 3;
       if (score > (best?.score ?? 0)) best = { score, text: passage.trim(), file: material.file_name };
     }
   }
