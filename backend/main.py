@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.services.database import supabase
+from app.services.database import supabase, IS_LOCAL
+from fastapi.responses import FileResponse
+from fastapi import HTTPException
 from dotenv import load_dotenv
 import os
 from app.routes.upload import router as upload_router
@@ -18,6 +20,7 @@ app.add_middleware(
                 "https://aiplannerandlearningassistant.vercel.app",
                 "https://ai-planner-and-learning-git-93cc13-aathmikas-projects-493e6003.vercel.app",
                 "https://ai-planner-and-learning-assistant-amqauyfk1.vercel.app"],
+    allow_origin_regex=r"http://localhost:\d+" if IS_LOCAL else None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -27,6 +30,18 @@ app.include_router(upload_router, prefix="/api")
 app.include_router(subjects_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(tasks_router, prefix="/api")
+
+if IS_LOCAL:
+    @app.get("/files/{name:path}")
+    def local_file(name: str):
+        try:
+            path = supabase.storage.path_for(name)
+        except ValueError:
+            raise HTTPException(status_code=404)
+        if not path.is_file():
+            raise HTTPException(status_code=404)
+        # Always a download, so an uploaded file is never rendered by the browser.
+        return FileResponse(path, filename=path.name)
 
 @app.get("/")
 def read_root():

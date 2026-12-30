@@ -66,11 +66,13 @@ JSON Output:"""
 
 class DeadlineExtractionService:
     def __init__(self):
+        api_key = os.getenv("GOOGLE_API_KEY")
+        # Without a key, extraction is skipped and no tasks are created.
         self.llm = ChatGoogleGenerativeAI(
             model="gemini-2.0-flash",
-            google_api_key=os.getenv("GOOGLE_API_KEY"),
+            google_api_key=api_key,
             temperature=0.1  # Low temperature for consistent extraction
-        )
+        ) if api_key else None
 
     async def extract_deadlines(
         self,
@@ -93,8 +95,8 @@ class DeadlineExtractionService:
         if len(document_text) > max_text_length:
             document_text = document_text[:max_text_length] + "\n...[truncated]"
 
-        # Skip if document is too short
-        if len(document_text.strip()) < 50:
+        # Skip if there is no model or the document is too short
+        if self.llm is None or len(document_text.strip()) < 50:
             return DeadlineExtractionResult(
                 tasks_found=0,
                 tasks=[],

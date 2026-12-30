@@ -40,7 +40,8 @@ class TestCreateSubject:
         assert data["subject_name"] == "Mathematics"
         
         # Verify database calls
-        assert mock_supabase.table.call_count == 2
+        assert mock_supabase.table.call_count == 3
+        mock_supabase.table.assert_any_call("users")
         mock_supabase.table.assert_any_call("subjects")
         mock_supabase.table.assert_any_call("user_subjects")
     

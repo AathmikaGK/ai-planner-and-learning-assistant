@@ -18,13 +18,15 @@ TypeScript, Next.js, Python, FastAPI, LangChain, Gemini, Supabase (pgvector), Do
 
 ## Run locally
 
-You need Node.js, Python 3, a Supabase project and a Google API key.
+You need Node.js and Python 3.
 
 ```bash
-cp .env.example .env    # add SUPABASE_URL, SUPABASE_KEY, GOOGLE_API_KEY
+cp .env.example .env    # optional: SUPABASE_URL, SUPABASE_KEY, GOOGLE_API_KEY
 ```
 
-Create the database tables with `backend/app/services/tables.sql`.
+Without `SUPABASE_URL`, data and uploads are saved locally under `backend/data/`. Without `GOOGLE_API_KEY`, chat returns the closest matching passages instead of an AI answer, and deadlines are not extracted. With Supabase, create the tables with `backend/app/services/tables.sql`.
+
+Run the tests with `cd backend && pytest`.
 
 Backend:
 

@@ -7,27 +7,33 @@ from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 from langchain.tools import tool
 from supabase import Client
-from app.services.database import supabase
+from app.services.database import supabase, IS_LOCAL
 import os
 
 class RAGService:
     def __init__(self):
         self.supabase: Client = supabase
-        self.embeddings = GoogleGenerativeAIEmbeddings(
-            model="models/embedding-001", # 768  dimensions
-            google_api_key=os.getenv("GOOGLE_API_KEY")
-        )
-        self.llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash",
-            temperature=0.7,
-            google_api_key=os.getenv("GOOGLE_API_KEY")
-        )
-        self.vector_store = SupabaseVectorStore(
-            client=self.supabase,
-            embedding=self.embeddings,
-            table_name="material_embeddings",
-            query_name="match_materials"
-        )
+        api_key = os.getenv("GOOGLE_API_KEY")
+        self.embeddings = None
+        self.llm = None
+        if api_key or not IS_LOCAL:
+            self.embeddings = GoogleGenerativeAIEmbeddings(
+                model="models/embedding-001", # 768  dimensions
+                google_api_key=api_key
+            )
+            self.llm = ChatGoogleGenerativeAI(
+                model="gemini-2.0-flash",
+                temperature=0.7,
+                google_api_key=api_key
+            )
+        self.vector_store = None
+        if not IS_LOCAL:
+            self.vector_store = SupabaseVectorStore(
+                client=self.supabase,
+                embedding=self.embeddings,
+                table_name="material_embeddings",
+                query_name="match_materials"
+            )
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=1000,
             chunk_overlap=200,
@@ -52,7 +58,11 @@ class RAGService:
                     page_content=chunk,
                     metadata=doc_metadata
                 ))
-            self.vector_store.add_documents(documents)
+            if IS_LOCAL:
+                vectors = self.embeddings.embed_documents(chunks) if self.embeddings else [None] * len(chunks)
+                self.supabase.add_chunks(documents, vectors)
+            else:
+                self.vector_store.add_documents(documents)
             
             return {"status": "success", "chunks_processed": len(chunks)}
 
@@ -88,6 +98,11 @@ class RAGService:
     async def similarity_search(self, query: str, user_subject_id: str, top_k: int = 5):
         """Search for similar content"""
         try:
+            if IS_LOCAL:
+                vector = self.embeddings.embed_query(query) if self.embeddings else None
+                found = self.supabase.search_chunks(user_subject_id, query, vector, top_k)
+                return found or "I couldn't find relevant information in your materials to answer this question."
+
             # Generate query embedding
             query_embedding = self.embeddings.embed_query(query)
             
@@ -138,6 +153,9 @@ class RAGService:
 
             if not full_context:
                 return "I couldn't find relevant information in your materials to answer this question."
+
+            if self.llm is None:
+                return f"Add GOOGLE_API_KEY for AI answers. Closest matches from your files:\n\n{full_context}"
 
             # 5. Create prompt for LLM with task awareness
             prompt = f"""You are a helpful study assistant. Based on the following context from the user's study materials and their tasks/deadlines, answer their question.
