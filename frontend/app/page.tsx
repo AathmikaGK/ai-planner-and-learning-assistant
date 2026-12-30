@@ -243,7 +243,7 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-gray-900">AI Learning Assistant</h1>
         {IS_DEMO && (
           <p className="text-sm text-gray-600 mt-1">
-            Demo with sample data. Answers are prepared, not generated live, and changes reset when you reload.{' '}
+            Demo with sample data.{' '}
             <a
               href="https://github.com/AathmikaGK/ai-planner-and-learning-assistant"
               target="_blank"
