@@ -5,6 +5,7 @@ from app.tools.chat_RAG_tool import rag_service
 from app.services.deadline_extraction import deadline_service
 from app.utils.text_extraction import extract_text
 from app.models.schemas import MaterialUploadResponse
+import asyncio
 import uuid
 
 router = APIRouter(prefix="/upload", tags=["Upload"])
@@ -102,13 +103,34 @@ async def upload_material(
         raise HTTPException(status_code=500, detail=error_msg)
 
 
+class MaterialDeleted(Exception):
+    """The user deleted the material while it was being processed."""
+
+
+def update_material(material_id: str, changes: dict, status: str = "processing"):
+    """Set the status and add to the metadata, keeping what is already there (e.g. storage_path)"""
+    found = supabase.table("materials").select("*").eq("material_id", material_id).execute().data
+    if not found:
+        raise MaterialDeleted()
+    supabase.table("materials").update({
+        "processing_status": status,
+        "metadata": {**(found[0].get("metadata") or {}), **changes}
+    }).eq("material_id", material_id).execute()
+
+
 async def process_material_background(material_id: str, text: str, metadata: dict):
     """Background task to process material with RAG and extract deadlines"""
     tasks_created = 0
 
+    async def report_progress(done: int, total: int):
+        await asyncio.to_thread(
+            update_material, material_id, {"chunks_indexed": done, "chunks_total": total}
+        )
+
     try:
         # 1. Process with RAG (embeddings)
-        await rag_service.process_and_store_material(material_id, text, metadata)
+        await asyncio.to_thread(update_material, material_id, metadata)
+        await rag_service.process_and_store_material(material_id, text, metadata, report_progress)
 
         # 2. Extract deadlines from document
         try:
@@ -131,21 +153,19 @@ async def process_material_background(material_id: str, text: str, metadata: dic
             print(f"Deadline extraction failed (non-critical): {e}")
 
         # Update processing status with task count
-        supabase.table("materials").update({
-            "processing_status": "processed",
-            "metadata": {
-                **metadata,
-                "tasks_extracted": tasks_created
-            }
-        }).eq("material_id", material_id).execute()
+        await asyncio.to_thread(
+            update_material, material_id, {"tasks_extracted": tasks_created}, "processed"
+        )
 
+    except MaterialDeleted:
+        print(f"Material {material_id} was deleted while processing")
     except Exception as e:
         # Update to failed status
         print(f"Background processing failed: {e}")
-        supabase.table("materials").update({
-            "processing_status": "failed",
-            "metadata": {**metadata, "error": str(e)}
-        }).eq("material_id", material_id).execute()
+        try:
+            await asyncio.to_thread(update_material, material_id, {"error": str(e)}, "failed")
+        except MaterialDeleted:
+            pass
 
 
 @router.get("/materials/{user_subject_id}")

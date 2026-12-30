@@ -8,6 +8,8 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain.tools import tool
 from supabase import Client
 from app.services.database import supabase, IS_LOCAL
+from app.services.embedding_batches import IndexingError, embed_in_batches
+import asyncio
 import os
 
 class Embeddings768(GoogleGenerativeAIEmbeddings):
@@ -52,8 +54,8 @@ class RAGService:
             length_function=len,
         )
     
-    async def process_and_store_material(self, material_id: str, text: str, metadata: dict):
-        """Split text into chunks and store embeddings"""
+    async def process_and_store_material(self, material_id: str, text: str, metadata: dict, on_progress=None):
+        """Split text into chunks and store embeddings once all of them are ready"""
         try:
             # Split text into chunks
             chunks = self.text_splitter.split_text(text)
@@ -70,14 +72,22 @@ class RAGService:
                     page_content=chunk,
                     metadata=doc_metadata
                 ))
-            if IS_LOCAL:
-                vectors = self.embeddings.embed_documents(chunks) if self.embeddings else [None] * len(chunks)
-                self.supabase.add_chunks(documents, vectors)
+            if self.embeddings:
+                if on_progress:
+                    await on_progress(0, len(chunks))
+                vectors = await embed_in_batches(self.embeddings.embed_documents, chunks, on_progress)
             else:
-                self.vector_store.add_documents(documents)
+                vectors = [None] * len(chunks)
+
+            if IS_LOCAL:
+                await asyncio.to_thread(self.supabase.add_chunks, documents, vectors)
+            elif documents:
+                await asyncio.to_thread(self.vector_store.add_vectors, vectors, documents)
             
             return {"status": "success", "chunks_processed": len(chunks)}
 
+        except IndexingError:
+            raise
         except Exception as e:
             raise Exception(f"RAG processing failed: {str(e)}")
             

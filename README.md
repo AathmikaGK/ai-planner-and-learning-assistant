@@ -48,6 +48,8 @@ cp .env.example .env    # optional: SUPABASE_URL, SUPABASE_KEY, GOOGLE_API_KEY
 
 Without `SUPABASE_URL`, data and uploads are saved locally under `backend/data/`. Without `GOOGLE_API_KEY`, chat returns the closest matching passages instead of an AI answer, and deadlines are not extracted. With Supabase, create the tables with `backend/app/services/tables.sql`.
 
+Google's free tier allows 100 embedding requests a minute, so long documents are indexed in batches: 480 chunks (about 120 pages) take around 5 minutes. The file list shows the progress. The free tier also stops at 1,000 embeddings a day, which is about two documents of that size. On a paid plan, set `EMBEDDING_REQUESTS_PER_MINUTE` higher to go faster.
+
 Run the tests with `cd backend && pytest`.
 
 Backend:

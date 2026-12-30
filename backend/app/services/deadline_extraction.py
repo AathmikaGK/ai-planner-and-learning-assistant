@@ -2,6 +2,7 @@
 Deadline Extraction Service
 Uses AI to extract deadlines and tasks from uploaded documents
 """
+import asyncio
 import json
 import time
 import re
@@ -112,7 +113,7 @@ class DeadlineExtractionService:
             )
 
             # Call LLM
-            response = self.llm.invoke(prompt)
+            response = await asyncio.to_thread(self.llm.invoke, prompt)
             response_text = response.content.strip()
 
             # Parse JSON response

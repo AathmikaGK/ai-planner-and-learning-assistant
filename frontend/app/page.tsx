@@ -53,6 +53,26 @@ export default function Dashboard() {
     }
   }, [selectedSubject, sidebarTab]);
 
+  // Refresh quietly while a file is being indexed, so its progress moves.
+  const filesSubjectId = sidebarTab === 'files' ? selectedSubject?.user_subject_id : undefined;
+  const isIndexing = materials.some(m => m.processing_status === 'processing');
+  useEffect(() => {
+    if (!filesSubjectId || !isIndexing) return;
+    let active = true;
+    const timer = setInterval(async () => {
+      try {
+        const data = await materialsApi.getBySubject(filesSubjectId);
+        if (active) setMaterials(data);
+      } catch (error) {
+        console.error('Failed to refresh materials:', error);
+      }
+    }, 3000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [filesSubjectId, isIndexing]);
+
   const loadSubjects = async () => {
     try {
       const data = await subjectsApi.getAll(userEmail);
@@ -224,6 +244,20 @@ export default function Dashboard() {
     }
   };
 
+  const getStatusText = ({ processing_status, metadata }: Material) => {
+    if (processing_status === 'failed') {
+      return <div className="text-xs text-red-600">{metadata?.error || 'Processing failed'}</div>;
+    }
+    if (processing_status !== 'processing') return null;
+    const total = metadata?.chunks_total;
+    const percent = total ? Math.round(((metadata?.chunks_indexed ?? 0) / total) * 100) : null;
+    return (
+      <div className="text-xs text-yellow-700">
+        {percent === null ? 'Processing...' : `Indexing ${percent}%`}
+      </div>
+    );
+  };
+
   // Count pending tasks for badge
   const pendingTasksCount = tasks.filter(t => t.status !== 'completed').length;
 
@@ -342,6 +376,7 @@ export default function Dashboard() {
                               <div className="text-xs text-gray-500">
                                 {formatFileSize(material.file_size)}
                               </div>
+                              {getStatusText(material)}
                             </div>
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <a

@@ -22,6 +22,11 @@ export interface Material {
   upload_date: string;
   file_type: string;
   file_size: number;
+  metadata?: {
+    chunks_indexed?: number;
+    chunks_total?: number;
+    error?: string;
+  } | null;
 }
 
 export interface MaterialUploadResponse {
